@@ -57,8 +57,10 @@ BiCGSTAB(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
       if(rho_1 == 0)
         {
           tol = norm(r) / normb;
+          max_iter = i; // <-- aggiunto: iterazione in cui è avvenuto il breakdown
           return 2;
         }
+
       if(i == 1)
         p = r;
       else
@@ -66,16 +68,21 @@ BiCGSTAB(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
           beta = (rho_1 / rho_2) * (alpha / omega);
           p = r + beta * (p - omega * v);
         }
+
       phat = M.solve(p);
       v = A * phat;
       alpha = rho_1 / dot(rtilde, v);
       s = r - alpha * v;
+
+      // CONVERGENZA "EARLY" (questo era il tuo bug: mancava max_iter=i)
       if((resid = norm(s) / normb) < tol)
         {
           x += alpha * phat;
           tol = resid;
+          max_iter = i; // <-- FIX: ora le iterazioni sono corrette
           return 0;
         }
+
       shat = M.solve(s);
       t = A * shat;
       omega = dot(t, s) / dot(t, t);
@@ -83,15 +90,18 @@ BiCGSTAB(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
       r = s - omega * t;
 
       rho_2 = rho_1;
+
       if((resid = norm(r) / normb) < tol)
         {
           tol = resid;
           max_iter = i;
           return 0;
         }
+
       if(omega == 0)
         {
           tol = norm(r) / normb;
+          max_iter = i; // <-- aggiunto: iterazione in cui è avvenuto il breakdown
           return 3;
         }
     }
