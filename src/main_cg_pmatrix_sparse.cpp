@@ -10,6 +10,7 @@
 #include <Eigen/Dense>
 
 #include "../cg_parallel.hpp"
+#include "../cg.hpp"
 //#include "../Matrix.hpp"
 #include "../PMatrixSparse.hpp"
 #include "ParallelPreconditioner.hpp"
@@ -373,7 +374,8 @@ int main(int argc, char **argv)
   double t4 = MPI_Wtime();
 
   // CG templated in cg.hpp: Matrix = PMatrixSparse, Vector = Eigen::VectorXd
-  int flag = LinearAlgebra::CG(A_par, x, b, M_par, max_iter, tol);
+  int flag = LinearAlgebra::CG_Parallel(A_par, x, b, M_par, max_iter, tol);
+  //int flag = LinearAlgebra::CG(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
 
   MPI_Barrier(comm);
   double t5 = MPI_Wtime();

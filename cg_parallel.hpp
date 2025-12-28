@@ -25,7 +25,7 @@ namespace LinearAlgebra
 {
 template <class Matrix, class Vector, class Preconditioner>
 int
-CG(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
+CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
    int &max_iter, typename Vector::Scalar &tol)
 {
   using Real = typename Matrix::Scalar;
