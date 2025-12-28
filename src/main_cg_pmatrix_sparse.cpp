@@ -9,9 +9,10 @@
 #include <Eigen/Sparse>
 #include <Eigen/Dense>
 
-#include "../cg.hpp"
+#include "../cg_parallel.hpp"
 //#include "../Matrix.hpp"
 #include "../PMatrixSparse.hpp"
+#include "ParallelPreconditioner.hpp"
 
 
 // Identity preconditioner: M^{-1} r = r
@@ -296,6 +297,37 @@ int main(int argc, char **argv)
               << " with " << A_sp.nonZeros() << " non-zeros\n";
   }
 
+  //Creating the preconditioner M 
+  SparseMatrix M;
+  SparseMatrix M_sp;
+  Set M_triplets(tripletLess);
+
+  apsc::ParallelSPAI spai;
+  int max_nnz = 40;
+  double tolerance = 1.0e-8;
+  spai.parallel_preconditioner(A_sp, MPI_COMM_WORLD, max_nnz, tolerance);
+
+  M = spai.get_M();
+
+  //The use of CG requires a symmetrized preconditioner M_sp
+  M_sp = 0.5 * (M + SparseMatrix(M.transpose()));
+
+  //Only rank 0 set the triplets for the setup
+  if(rank == manager)
+  {
+    for(int i = 0; i < M_sp.outerSize(); ++i)
+      for(SparseMatrix::InnerIterator it(M_sp, i); it; ++it)
+        M_triplets.emplace(it.row(), it.col(), it.value());
+  }
+  
+
+  if(rank == manager)
+  {
+    const int m = static_cast<int>(M_sp.rows());
+    std::cout << "Created preconditioner of size " << m << " x " << m
+              << " with " << M_sp.nonZeros() << " non-zeros\n";
+  }
+
   // Build parallel sparse matrix wrapper (base = Eigen::SparseMatrix)
   apsc::PMatrixSparse A_par;
 
@@ -306,6 +338,12 @@ int main(int argc, char **argv)
 
   //MPI_Barrier(comm);
   //double t1 = MPI_Wtime();
+
+  //Build parallel sparse preconditioner matrix wrapper (base = Eigen::SparseMatrix)
+  apsc::PMatrixSparse M_par;
+
+  M_par.setup(M_sp, comm, M_triplets);
+
 
   //if (rank == 0)
   //  std::cout << "Time of PMatrixSparse setup = " << (t1 - t0) << " seconds\n";
@@ -328,14 +366,14 @@ int main(int argc, char **argv)
   // Initial guess x0 = 0
   Vector x = Vector::Zero(static_cast<int>(n));
 
-  int    max_iter = 1000;
+  int    max_iter = 500;
   double tol      = 1.0e-8;
 
   MPI_Barrier(comm);
   double t4 = MPI_Wtime();
 
   // CG templated in cg.hpp: Matrix = PMatrixSparse, Vector = Eigen::VectorXd
-  int flag = LinearAlgebra::CG(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
+  int flag = LinearAlgebra::CG(A_par, x, b, M_par, max_iter, tol);
 
   MPI_Barrier(comm);
   double t5 = MPI_Wtime();
