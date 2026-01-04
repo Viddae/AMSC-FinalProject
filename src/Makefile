@@ -12,8 +12,7 @@ CPPFLAGS ?= -O3 -Wall -pedantic -I. -I.. -I/usr/include/eigen3
 LDLIBS   ?=
 RM       ?= rm -f
 
-# Aggiunto: main_iterative_pmatrix
-EXEC = main_cg_dense main_matrix main_cg_pmatrix main_cg_pmatrix_sparse main_iterative_pmatrix
+EXEC = main_cg_dense main_matrix main_cg_pmatrix main_cg_pmatrix_sparse
 
 all: $(EXEC)
 
@@ -31,10 +30,6 @@ main_cg_pmatrix.o: main_cg_pmatrix.cpp
 main_cg_pmatrix_sparse.o: main_cg_pmatrix_sparse.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
-# Nuovo: confronta CG + BiCGStab + GMRES su PMatrix (densa)
-main_iterative_pmatrix.o: main_iterative_pmatrix.cpp
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
-
 # --- Link rules ---
 
 main_cg_dense: main_cg_dense.o
@@ -47,10 +42,6 @@ main_cg_pmatrix: main_cg_pmatrix.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
 main_cg_pmatrix_sparse: main_cg_pmatrix_sparse.o
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
-
-# Nuovo link
-main_iterative_pmatrix: main_iterative_pmatrix.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
 clean:
