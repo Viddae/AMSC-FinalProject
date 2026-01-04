@@ -25,8 +25,8 @@ namespace LinearAlgebra
 {
 template <class Matrix, class Vector, class Preconditioner>
 int
-CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
-   int &max_iter, typename Vector::Scalar &tol)
+CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Vector &x_exact, const Preconditioner &M,
+   int &max_iter, typename Vector::Scalar &tol, std::vector<double> &error)
 {
   using Real = typename Matrix::Scalar;
   Real   resid;
@@ -41,6 +41,9 @@ CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M
 
   if(normb == 0.0)
     normb = 1;
+
+  double err0 = ((x - x_exact).norm()) / (x_exact.norm());
+  error.emplace_back(err0);
 
   if((resid = r.norm() / normb) <= tol)
     {
@@ -68,6 +71,9 @@ CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M
 
       x += alpha * p;
       r -= alpha * q;
+
+      double err = ((x - x_exact).norm()) / (x_exact.norm());
+      error.emplace_back(err);
 
       if((resid = r.norm() / normb) <= tol)
         {

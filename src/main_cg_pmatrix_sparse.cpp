@@ -306,7 +306,14 @@ int main(int argc, char **argv)
   apsc::ParallelSPAI spai;
   int max_nnz = 40;
   double tolerance = 1.0e-8;
+
+  MPI_Barrier(comm);
+  double t6 = MPI_Wtime();
+
   spai.parallel_preconditioner(A_sp, MPI_COMM_WORLD, max_nnz, tolerance);
+
+  MPI_Barrier(comm);
+  double t7 = MPI_Wtime();
 
   M = spai.get_M();
 
@@ -326,7 +333,7 @@ int main(int argc, char **argv)
   {
     const int m = static_cast<int>(M_sp.rows());
     std::cout << "Created preconditioner of size " << m << " x " << m
-              << " with " << M_sp.nonZeros() << " non-zeros\n";
+              << " with " << M_sp.nonZeros() << " non-zeros in " << (t7 - t6) << " seconds\n";
   }
 
   // Build parallel sparse matrix wrapper (base = Eigen::SparseMatrix)
@@ -366,20 +373,47 @@ int main(int argc, char **argv)
 
   // Initial guess x0 = 0
   Vector x = Vector::Zero(static_cast<int>(n));
+  std::vector<double> error;
 
   int    max_iter = 500;
   double tol      = 1.0e-8;
+
+  error.reserve(max_iter + 1);
 
   MPI_Barrier(comm);
   double t4 = MPI_Wtime();
 
   // CG templated in cg.hpp: Matrix = PMatrixSparse, Vector = Eigen::VectorXd
-  int flag = LinearAlgebra::CG_Parallel(A_par, x, b, M_par, max_iter, tol);
-  //int flag = LinearAlgebra::CG(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
+  int flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_par, max_iter, tol, error);
+  //int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
 
   MPI_Barrier(comm);
   double t5 = MPI_Wtime();
 
+  if(rank == manager)
+  {
+    std::ofstream file("preconditioned_cg_error.csv");
+    file << "iteration, error\n";
+
+    for(std::size_t i = 0; i < error.size(); ++i)
+      file << i << ", " << error[i] << "\n";
+
+    file.close();
+  }
+
+  /*
+  if(rank == manager)
+  {
+    std::ofstream file("cg_error.csv");
+    file << "iteration, error\n";
+
+    for(std::size_t i = 0; i < error.size(); ++i)
+      file << i << ", " << error[i] << "\n";
+
+    file.close();
+  }
+  */
+ 
   if (rank == manager)
   {
     std::cout << "MPI size = " << size << "\n";

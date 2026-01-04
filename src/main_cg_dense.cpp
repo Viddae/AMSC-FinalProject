@@ -86,13 +86,16 @@ int main()
   std::cout << "Time of MatVet multiplication to find b = " << (t1 - t0) << " seconds\n";
 
   Vector x       = Vector::Zero(static_cast<int>(n)); // Initial guess x = 0
+  std::vector<double> error;
 
   int    max_iter = 1000;
   double tol      = 1e-8;
 
+  error.reserve(max_iter + 1);
+
   // 4) Conjugate Gradient with Identity Preconditioner
   double t2 = omp_get_wtime();
-  int flag = LinearAlgebra::CG(A, x, b, IdentityPreconditioner{}, max_iter, tol);
+  int flag = LinearAlgebra::CG(A, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
   double t3 = omp_get_wtime();
 
   std::cout << "CG (Matrix.hpp, fillRandom + SPD) ended with flag = " << flag
