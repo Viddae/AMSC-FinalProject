@@ -56,16 +56,16 @@ bool readMatrixMarket(const std::string &filename,
                       std::multiset<Eigen::Triplet<double>, Comparator> &orderedTriplets,
                       MPI_Comm comm)
 {
-  int rank;
+  int rank = 0;
   MPI_Comm_rank(comm, &rank);
 
-  bool success = true;
+  int success_int = 1; // use int for MPI portability
+  bool symmetric = false;
 
   std::string line;
   int nrows = 0;
   int ncols = 0;
   int nnz   = 0;
-  bool symmetric = false;
 
   std::vector<Eigen::Triplet<double>> trips;
   std::vector<int> rowIdx;
@@ -78,24 +78,24 @@ bool readMatrixMarket(const std::string &filename,
     if (!in)
     {
       std::cerr << "Error: cannot open Matrix Market file " << filename << "\n";
-      success = false;
+      success_int = 0;
     }
 
-    if (success)
+    if (success_int)
     {
       if (!std::getline(in, line))
       {
         std::cerr << "Error: empty Matrix Market file\n";
-        success = false;
+        success_int = 0;
       }
     }
 
-    if (success)
+    if (success_int)
     {
       if (line.rfind("%%MatrixMarket", 0) != 0)
       {
         std::cerr << "Error: not a Matrix Market file\n";
-        success = false;
+        success_int = 0;
       }
       else
       {
@@ -107,7 +107,7 @@ bool readMatrixMarket(const std::string &filename,
       }
     }
 
-    if (success)
+    if (success_int)
     {
       // Skip comment lines
       while (std::getline(in, line))
@@ -118,21 +118,21 @@ bool readMatrixMarket(const std::string &filename,
       if (!in)
       {
         std::cerr << "Error: missing matrix size line\n";
-        success = false;
+        success_int = 0;
       }
     }
 
-    if (success)
+    if (success_int)
     {
       std::istringstream iss(line);
       if (!(iss >> nrows >> ncols >> nnz))
       {
         std::cerr << "Error: cannot read matrix dimensions\n";
-        success = false;
+        success_int = 0;
       }
     }
 
-    if (success)
+    if (success_int)
     {
       trips.reserve(static_cast<std::size_t>(symmetric ? 2 * nnz : nnz));
 
@@ -145,7 +145,7 @@ bool readMatrixMarket(const std::string &filename,
         if (!(in >> i >> j >> val))
         {
           std::cerr << "Error: cannot read entry " << k << "\n";
-          success = false;
+          success_int = 0;
           break;
         }
 
@@ -159,7 +159,7 @@ bool readMatrixMarket(const std::string &filename,
       }
     }
 
-    if (success)
+    if (success_int)
     {
       rowIdx.resize(trips.size());
       colIdx.resize(trips.size());
@@ -175,11 +175,11 @@ bool readMatrixMarket(const std::string &filename,
   }
 
   // Broadcast success flag
-  MPI_Bcast(&success, 1, MPI_CXX_BOOL, 0, comm);
-  if (!success) return false;
+  MPI_Bcast(&success_int, 1, MPI_INT, 0, comm);
+  if (!success_int) return false;
 
   // Broadcast dims and number of triplets
-  std::array<int, 3> meta = {nrows, ncols, static_cast<int>(trips.size())};
+  std::array<int, 3> meta = {nrows, ncols, static_cast<int>(rowIdx.size())};
   MPI_Bcast(meta.data(), 3, MPI_INT, 0, comm);
 
   nrows = meta[0];
@@ -239,7 +239,7 @@ int main(int argc, char **argv)
   if (rank == manager)
   {
     // Usage:
-    //   mpirun -np <p> ./main_iterative_pmatrix_sparse_nos3 [nos3.mtx] [gmres_restart]
+    //   mpirun -np <p> ./main_iterative_pmatrix_sparse [matrix.mtx] [gmres_restart]
     if (argc >= 2) mtx_name = argv[1];
     if (argc >= 3)
     {
@@ -267,20 +267,20 @@ int main(int argc, char **argv)
   SparseMatrix A_sp;
   Set orderedTriplets;
 
-  bool ok = true;
+  int ok_int = 1;
 
   // Read matrix (rank 0) + broadcast
   MPI_Barrier(comm);
   double t_read0 = MPI_Wtime();
 
   if (!readMatrixMarket(filename, A_sp, orderedTriplets, comm))
-    ok = false;
+    ok_int = 0;
 
   MPI_Barrier(comm);
   double t_read1 = MPI_Wtime();
 
-  MPI_Bcast(&ok, 1, MPI_CXX_BOOL, manager, comm);
-  if (!ok)
+  MPI_Bcast(&ok_int, 1, MPI_INT, manager, comm);
+  if (!ok_int)
   {
     if (rank == manager) std::cerr << "Failed to load matrix from " << filename << "\n";
     MPI_Finalize();
@@ -292,12 +292,11 @@ int main(int argc, char **argv)
     if (A_sp.rows() != A_sp.cols())
     {
       std::cerr << "Error: matrix is not square (" << A_sp.rows() << " x " << A_sp.cols() << ")\n";
-      ok = false;
+      ok_int = 0;
     }
   }
-
-  MPI_Bcast(&ok, 1, MPI_CXX_BOOL, manager, comm);
-  if (!ok)
+  MPI_Bcast(&ok_int, 1, MPI_INT, manager, comm);
+  if (!ok_int)
   {
     MPI_Finalize();
     return 0;
@@ -345,14 +344,13 @@ int main(int argc, char **argv)
   const int    max_iter_init = 5000;
   const double tol_init      = 1.0e-8;
 
-  auto print_quality = [&](const char *name, const Vector &x)
+  // IMPORTANT: A_par * x uses MPI collectives -> ALL ranks must call it
+  auto compute_quality = [&](const Vector &x, double &rel_res, double &rel_err)
   {
-    Vector r = b - (A_par * x);
-    const double rel_res = r.norm() / b.norm();
-    const double rel_err = (x - x_exact).norm() / x_exact.norm();
-    std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
-    std::cout << "Relative error vs x_exact = " << rel_err << "\n";
-    (void)name;
+    Vector Ax = A_par * x;     // MPI collective inside
+    Vector r  = b - Ax;
+    rel_res   = r.norm() / b.norm();
+    rel_err   = (x - x_exact).norm() / x_exact.norm();
   };
 
   // ==========================================================================
@@ -371,13 +369,18 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
 
+    // Compute checks on ALL ranks (avoids MPI deadlock)
+    double rel_res = 0.0, rel_err = 0.0;
+    compute_quality(x, rel_res, rel_err);
+
     if (rank == manager)
     {
       std::cout << "\nCG ended with flag = " << flag << "\n";
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
-      print_quality("CG", x);
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
   }
 
@@ -397,13 +400,18 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
 
+    // Compute checks on ALL ranks (avoids MPI deadlock)
+    double rel_res = 0.0, rel_err = 0.0;
+    compute_quality(x, rel_res, rel_err);
+
     if (rank == manager)
     {
       std::cout << "\nBiCGStab ended with flag = " << flag << "\n";
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of BiCGStab = " << (t1 - t0) << " seconds\n";
-      print_quality("BiCGStab", x);
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
   }
 
@@ -424,6 +432,10 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
 
+    // Compute checks on ALL ranks (avoids MPI deadlock)
+    double rel_res = 0.0, rel_err = 0.0;
+    compute_quality(x, rel_res, rel_err);
+
     if (rank == manager)
     {
       std::cout << "\nGMRES(m) ended with flag = " << flag << "\n";
@@ -431,7 +443,8 @@ int main(int argc, char **argv)
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of GMRES = " << (t1 - t0) << " seconds\n";
-      print_quality("GMRES", x);
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
   }
 
