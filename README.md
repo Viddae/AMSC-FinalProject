@@ -4,6 +4,9 @@ Matrix vector and conjugate gradient
 ## Files
 
 - **cg.hpp** – Template implementation of the Conjugate Gradient (CG) method.
+- **bicgstab.hpp** – Template implementation of the BiCGSTAB method.
+- **gmres.hpp** – Template implementation of the GMRES(m) method.
+- **gmres_util.hpp** – Utility functions used by GMRES(m).
 - **Matrix.hpp** – Dense matrix class (`apsc::LinearAlgebra::Matrix`) from the professor’s examples, with OpenMP-ready matrix–vector product.
 - **PMatrix.hpp** – Class template that represents a full parallel matrix and is able to perform matrix-vector multiplication in parallel in an MPI environment. This header include other header files: `Matrix.hpp`, `mpi_utils.hpp` and `partitioner.hpp`.
 - **PMatrixSparse.hpp** – Parallel sparse matrix wrapper based on `Eigen::SparseMatrix<double, RowMajor>`; it provides a PMatrix-like interface and parallel matrix–vector product using MPI.
@@ -11,6 +14,9 @@ Matrix vector and conjugate gradient
 - **src/main_matrix.cpp** – Simple test for `Matrix.hpp` (`fillRandom()` and matrix–vector product).
 - **src/main_cg_pmatrix.cpp** – Solves a random SPD system `Ax = b` with CG using the class `PMatrix` and an identity preconditioner, and prints residual, relative error and elapsed time. To calculate the vector `b` we used again the class `PMatrix` able to perform the mat-vect multiplication in parallel with MPI.
 - **src/main_cg_pmatrix_sparse.cpp** – Solves an SPD system `Ax = b` with CG using `PMatrixSparse` (based on `Eigen::SparseMatrix`) as the parallel matrix; the matrix is read from the Matrix Market file `data/nos3.mtx` and the test uses `x* = 1` and `b = A x*`.
+- **src/main_iterative_dense.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) on the same dense SPD system (same matrix, rhs and initial guess) and reports: flag, iterations, final residual, runtime and relative error.
+- **src/main_iterative_pmatrix.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) using the distributed dense matrix `PMatrix` (MPI). Optional runtime parameters: system size `n` and GMRES restart `m`.
+- **src/main_iterative_pmatrix_sparse.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) using the distributed sparse matrix `PMatrixSparse` (MPI + Eigen). The matrix is read from a Matrix Market file (default `nos3.mtx`); optional runtime parameter: GMRES restart `m`.
 - **data/nos3.mtx** – Sparse SPD matrix in Matrix Market format used as test matrix for the sparse parallel example.
 - **src/Makefile** – Builds the examples using `g++`, `mpic++`, C++17, OpenMP (`-fopenmp`) and Eigen.
 
@@ -55,6 +61,19 @@ The project is organised according to the three objectives (hands-on) of the ass
 
 The `src/Makefile` is shared by all hands-on and compiles every executable.
 
+## Extending beyond CG: BiCGSTAB and GMRES
+
+Adds Krylov solvers that work also for general (non necessarily SPD) matrices, and compares CG vs BiCGSTAB vs restarted GMRES(m) in the same experimental setup.
+Files:
+- `bicgstab.hpp`
+- `gmres.hpp`
+- `gmres_util.hpp`
+- `src/main_iterative_dense.cpp`
+- `src/main_iterative_pmatrix.cpp`
+- `src/main_iterative_pmatrix_sparse.cpp`
+
+The `src/Makefile` is shared by all hands-on and compiles every executable.
+
 ## Testing environment
 All tests were executed on a local machine equipped with **4 CPU**
 
@@ -67,12 +86,15 @@ cd src
 make
  ```
 
-This creates four executables:
+This creates seven executables:
 
 - `main_cg_dense`
 - `main_matrix`
 - `main_cg_pmatrix`
 - `main_cg_pmatrix_sparse`
+- `main_iterative_dense`
+- `main_iterative_pmatrix`
+- `main_iterative_pmatrix_sparse`
 
 ### Conjugate Gradient OpenMP dense test (4 Threads)
 ```bash
