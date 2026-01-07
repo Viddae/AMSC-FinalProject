@@ -12,7 +12,6 @@ CPPFLAGS ?= -O3 -Wall -pedantic -I. -I.. -I/usr/include/eigen3
 LDLIBS   ?=
 RM       ?= rm -f
 
-# Aggiunto anche: main_iterative_pmatrix_sparse
 EXEC = main_cg_dense main_matrix main_cg_pmatrix main_cg_pmatrix_sparse main_iterative_dense main_iterative_pmatrix main_iterative_pmatrix_sparse
 
 all: $(EXEC)
@@ -31,15 +30,12 @@ main_cg_pmatrix.o: main_cg_pmatrix.cpp
 main_cg_pmatrix_sparse.o: main_cg_pmatrix_sparse.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
-# Confronto CG + BiCGStab + GMRES su matrice densa (OpenMP)
 main_iterative_dense.o: main_iterative_dense.cpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# Confronto CG + BiCGStab + GMRES su PMatrix (densa)
 main_iterative_pmatrix.o: main_iterative_pmatrix.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
-# Confronto CG + BiCGStab + GMRES su PMatrixSparse (nos3.mtx / objective 3)
 main_iterative_pmatrix_sparse.o: main_iterative_pmatrix_sparse.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
