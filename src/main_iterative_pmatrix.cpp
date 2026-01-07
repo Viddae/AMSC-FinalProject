@@ -12,9 +12,7 @@
 #include "../Matrix.hpp"
 #include "../PMatrix.hpp"
 
-// ============================================================================
 // Operator to use the Matrix class with Eigen::VectorXd (dense version)
-// ============================================================================
 namespace apsc::LinearAlgebra
 {
   Eigen::VectorXd
@@ -36,13 +34,8 @@ namespace apsc::LinearAlgebra
   }
 } // namespace apsc::LinearAlgebra
 
-// ============================================================================
+
 // Operator to use the PMatrix class with Eigen::VectorXd (parallel mat-vec with MPI)
-//
-// NOTE: CG / BiCGStab / GMRES see the matrix as const Matrix& A.
-// PMatrix::product is not const, so we do a controlled const_cast.
-// product() only modifies internal buffers (localProduct), not the global matrix.
-// ============================================================================
 namespace apsc
 {
   template <class BaseMatrix>
@@ -74,9 +67,8 @@ namespace apsc
   }
 } // namespace apsc
 
-// ============================================================================
+
 // Identity preconditioner: M^{-1} r = r
-// ============================================================================
 struct IdentityPreconditioner
 {
   template <class VectorType>
@@ -86,9 +78,8 @@ struct IdentityPreconditioner
   }
 };
 
-// ============================================================================
+
 // main
-// ============================================================================
 int main(int argc, char **argv)
 {
   MPI_Init(&argc, &argv);
@@ -107,9 +98,7 @@ int main(int argc, char **argv)
   using ParallelMatrix = PMatrix<BaseMatrix>;
   using Vector         = Eigen::VectorXd;
 
-  // Optional runtime parameters:
-  //   argv[1] = n (default 100)
-  //   argv[2] = gmres_restart (default 50)
+ 
   std::size_t n = 100;
   int gmres_restart = 50;
 
@@ -135,10 +124,9 @@ int main(int argc, char **argv)
   MPI_Bcast(&gmres_restart, 1, MPI_INT, 0, comm);
   gmres_restart = std::max(1, std::min(gmres_restart, static_cast<int>(n)));
 
-  // ==========================================================================
+ 
   // 1) Build a dense SPD matrix ONLY on rank 0: M = R^T R + alpha I
-  // ==========================================================================
-  BaseMatrix M; // empty on non-manager ranks
+  BaseMatrix M; 
 
   if (rank == 0)
   {
@@ -164,15 +152,13 @@ int main(int argc, char **argv)
     }
   }
 
-  // ==========================================================================
+
   // 2) Parallel matrix setup
-  // ==========================================================================
   ParallelMatrix A;
   A.setup(M, comm);
 
-  // ==========================================================================
+
   // 3) Build b = A * x_exact with x_exact = ones
-  // ==========================================================================
   Vector x_exact = Vector::Ones(static_cast<int>(n));
 
   MPI_Barrier(comm);
@@ -192,9 +178,8 @@ int main(int argc, char **argv)
   const int    max_iter_init = 1000;
   const double tol_init      = 1.0e-8;
 
-  // ==========================================================================
+
   // 4A) CG
-  // ==========================================================================
   {
     Vector x = Vector::Zero(static_cast<int>(n));
     int max_iter = max_iter_init;
@@ -220,9 +205,8 @@ int main(int argc, char **argv)
     }
   }
 
-  // ==========================================================================
+
   // 4B) BiCGStab
-  // ==========================================================================
   {
     Vector x = Vector::Zero(static_cast<int>(n));
     int max_iter = max_iter_init;
@@ -248,15 +232,14 @@ int main(int argc, char **argv)
     }
   }
 
-  // ==========================================================================
+
   // 4C) GMRES(m) with restart
-  // ==========================================================================
   {
     Vector x = Vector::Zero(static_cast<int>(n));
     int max_iter = max_iter_init;
     double tol = tol_init;
 
-    int m = gmres_restart; // GMRES wants int&
+    int m = gmres_restart; 
 
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
