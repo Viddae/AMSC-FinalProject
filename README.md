@@ -65,12 +65,12 @@ The `src/Makefile` is shared by all hands-on and compiles every executable.
 
 Adds Krylov solvers that work also for general (non necessarily SPD) matrices, and compares CG vs BiCGSTAB vs restarted GMRES(m) in the same experimental setup.
 Files:
-- 'bicgstab.hpp'
-- 'gmres.hpp'
-- 'gmres_util.hpp'
-- 'src/main_iterative_dense.cpp'
-- 'src/main_iterative_pmatrix.cpp'
-- 'src/main_iterative_pmatrix_sparse.cpp'
+- `bicgstab.hpp`
+- `gmres.hpp`
+- `gmres_util.hpp`
+- `src/main_iterative_dense.cpp'
+- `src/main_iterative_pmatrix.cpp`
+- `src/main_iterative_pmatrix_sparse.cpp`
 
 The 'src/Makefile' is shared by all hands-on and compiles every executable.
 
@@ -92,9 +92,9 @@ This creates seven executables:
 - `main_matrix`
 - `main_cg_pmatrix`
 - `main_cg_pmatrix_sparse`
-- 'main_iterative_dense'
-- 'main_iterative_pmatrix'
-- 'main_iterative_pmatrix_sparse'
+- `main_iterative_dense`
+- `main_iterative_pmatrix`
+- `main_iterative_pmatrix_sparse`
 
 ### Conjugate Gradient OpenMP dense test (4 Threads)
 ```bash
