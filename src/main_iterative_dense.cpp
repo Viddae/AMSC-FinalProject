@@ -122,8 +122,8 @@ int main()
     cg.flag = LinearAlgebra::CG(A, x, b, M, max_iter, tol);
     double te = omp_get_wtime();
 
-    cg.iters     = max_iter; // updated by CG
-    cg.final_res = tol;      // updated by CG
+    cg.iters     = max_iter; 
+    cg.final_res = tol;      
     cg.time_s    = te - ts;
     cg.rel_error = (x - x_exact).norm() / x_exact.norm();
   }
@@ -139,7 +139,7 @@ int main()
     bicg.flag = LinearAlgebra::BiCGSTAB(A, x, b, M, max_iter, tol);
     double te = omp_get_wtime();
 
-    bicg.iters     = max_iter; // now correct thanks to the patched header
+    bicg.iters     = max_iter; 
     bicg.final_res = tol;
     bicg.time_s    = te - ts;
     bicg.rel_error = (x - x_exact).norm() / x_exact.norm();
@@ -157,8 +157,8 @@ int main()
     gmres.flag = LinearAlgebra::GMRES(A, x, b, M, m, max_iter, tol);
     double te = omp_get_wtime();
 
-    gmres.iters     = max_iter; // updated by GMRES
-    gmres.final_res = tol;      // updated by GMRES
+    gmres.iters     = max_iter; 
+    gmres.final_res = tol;      
     gmres.time_s    = te - ts;
     gmres.rel_error = (x - x_exact).norm() / x_exact.norm();
   }
