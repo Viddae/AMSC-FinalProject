@@ -12,7 +12,6 @@ CPPFLAGS ?= -O3 -Wall -pedantic -I. -I.. -I/usr/include/eigen3
 LDLIBS   ?=
 RM       ?= rm -f
 
-# Aggiunto: main_iterative_pmatrix
 EXEC = main_cg_dense main_matrix main_cg_pmatrix main_cg_pmatrix_sparse main_iterative_pmatrix
 
 all: $(EXEC)
