@@ -68,7 +68,7 @@ Files:
 - `bicgstab.hpp`
 - `gmres.hpp`
 - `gmres_util.hpp`
-- `src/main_iterative_dense.cpp'
+- `src/main_iterative_dense.cpp`
 - `src/main_iterative_pmatrix.cpp`
 - `src/main_iterative_pmatrix_sparse.cpp`
 
