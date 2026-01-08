@@ -90,9 +90,9 @@ class ParallelSPAI
             std::vector<int> rowToPos(nrows_, -1);
 
             //Setting the initial sparsity pattern as Diagonal
-            std::vector<Eigen::Triplet<Scalar>> triplets;
+            //std::vector<Eigen::Triplet<Scalar>> triplets;
 
-            //Initialize M with the inverse of the diagonal of A
+            /* Initialize M with the inverse of the diagonal of A
             for( int j = 0 ; j < ncols_; ++j)
             {
                 Scalar A_jj = Acol.coeff(j,j);
@@ -103,10 +103,11 @@ class ParallelSPAI
             M_.resize(nrows_, ncols_);
             M_.setFromTriplets(triplets.begin(), triplets.end());
             M_.makeCompressed();
+            */
 
             Vector local_residual(nrows_);  // r_k = A * m_k - e_k
             Vector m_k(nrows_);             // k-th column of the preconditioner
-            Vector e_k(nrows_);             // Canonical basis vector e_k
+            //Vector e_k(nrows_);             // Canonical basis vector e_k
 
             //Triplets used to assemble the sparse matrix M
             std::vector<Eigen::Triplet<Scalar>> M_triplets;
@@ -143,21 +144,26 @@ class ParallelSPAI
                     in_I_k[k] = 1;
                 }
 
-                //Canonical basis vector
-                e_k.setZero();
-                e_k(k) = 1.0;
+                //Initial approximation of m_k (Diagonal)
+                m_k.setZero();
+                Scalar A_kk = Acol.coeff(k,k);
+                if(A_kk != 0)
+                    m_k(k) = 1.0 / A_kk;
 
-                //Initial approximation of m_k
-                m_k = M_.coeff(k,k) * e_k;
-                
-                //Initial residual r_k
-                local_residual = A_ * m_k - e_k;
-                
+                local_residual.setZero();
                 Scalar res_norm2 = 0.0;
 
-                //Compute || r_k ||_2^2 only on the rows in I_k
                 for(int i : I_k)
+                {
+                    Scalar val = m_k(k) * Acol.coeff(i,k);
+                    if(i == k)
+                        val -= 1.0;
+                    //Initial residual r_k
+                    local_residual(i) = val;
+
+                    //Compute || r_k ||_2^2 only on the rows in I_k
                     res_norm2 += local_residual(i) * local_residual(i);
+                }
 
                 //*****************************************************************
                 // SPAI Algorithm (Sparse Aproximate Inverse)
@@ -261,7 +267,7 @@ class ParallelSPAI
                     std::size_t nColsJ = J_k.size();
 
                     //Only use the top-left corner of Cbuf corresponding to the current submatrix size
-                    Eigen::MatrixXd C = Cbuf.topLeftCorner(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
+                    auto C = Cbuf.topLeftCorner(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
                     C.setZero();
 
                     //Fill rowToPos map for quick lookup
@@ -286,7 +292,7 @@ class ParallelSPAI
                     //Build e_I_k in ebuf
                     ebuf.setZero();
                     for (std::size_t r = 0; r < nRowsI; ++r)
-                        ebuf(static_cast<int>(r)) = e_k(I_k[r]);
+                        ebuf(static_cast<int>(r)) = (I_k[r] == k ? 1.0 : 0.0);
 
                     //Solve with QR solver, using only the top part of ebuf
                     qr.compute(C);
@@ -329,10 +335,11 @@ class ParallelSPAI
                 }
 
                 //Store the nnz entries of column k in triplet format
-                for( int i = 0; i < nrows_; ++i)
+                for (int j : J_k)
                 {
-                    if(m_k(i) != 0.0)
-                        M_triplets.emplace_back(i, k, m_k(i));
+                    const Scalar val = m_k(j);
+                    if (val != 0.0)
+                        M_triplets.emplace_back(j, k, val);
                 }
             }
 
