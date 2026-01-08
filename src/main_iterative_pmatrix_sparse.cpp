@@ -15,9 +15,13 @@
 
 #include "../cg.hpp"
 #include "../bicgstab.hpp"
+#include "../bicgstab_parallel.hpp"
+#include "../gmres_parallel.hpp"
 #include "../gmres.hpp"
+#include "../cg_parallel.hpp"
 
 #include "../PMatrixSparse.hpp"
+#include "../ParallelPreconditioner.hpp"
 
 
 // Identity preconditioner: M^{-1} r = r
@@ -308,6 +312,55 @@ int main(int argc, char **argv)
     std::cout << "GMRES restart m = " << gmres_restart << "\n";
   }
 
+
+  //Creating the preconditioner M 
+  SparseMatrix M;
+  SparseMatrix M_sp;
+  Set M_triplets;
+  Set M_sp_triplets;
+
+  apsc::ParallelSPAI spai;
+  int max_nnz = 40;
+  double tolerance = 1.0e-8;
+
+  spai.parallel_preconditioner(A_sp, MPI_COMM_WORLD, max_nnz, tolerance);
+
+  M = spai.get_M();
+
+  //The use of CG requires a symmetrized preconditioner M_sp
+  M_sp = 0.5 * (M + SparseMatrix(M.transpose()));
+
+  //Only rank 0 set the triplets for the setup (M_sp for CG)
+  if(rank == manager)
+  {
+    for(int i = 0; i < M_sp.outerSize(); ++i)
+      for(SparseMatrix::InnerIterator it(M_sp, i); it; ++it)
+        M_sp_triplets.emplace(it.row(), it.col(), it.value());
+  }
+
+ //Only rank 0 set the triplets for the setup (M for GMRES and BiCGStab)
+  if(rank == manager)
+  {
+    for(int i = 0; i < M.outerSize(); ++i)
+      for(SparseMatrix::InnerIterator it(M_sp, i); it; ++it)
+        M_triplets.emplace(it.row(), it.col(), it.value());
+  }
+
+
+   if(rank == manager)
+  {
+    const int m = static_cast<int>(M_sp.rows());
+    std::cout << "Created symmetric preconditioner of size " << m << " x " << m
+              << " with " << M_sp.nonZeros() << " non-zeros\n";
+  }
+
+    if(rank == manager)
+  {
+    const int m = static_cast<int>(M.rows());
+    std::cout << "Created preconditioner of size " << m << " x " << m
+              << " with " << M.nonZeros() << " non-zeros\n";
+  }
+
   // Build the distributed sparse matrix wrapper
   apsc::PMatrixSparse A_par;
 
@@ -321,6 +374,13 @@ int main(int argc, char **argv)
 
   if (rank == manager)
     std::cout << "Time of PMatrixSparse setup = " << (t_setup1 - t_setup0) << " seconds\n";
+
+  //Build parallel sparse preconditioner matrix wrapper (base = Eigen::SparseMatrix)
+  apsc::PMatrixSparse M_sp_par;
+  apsc::PMatrixSparse M_par;
+
+  M_sp_par.setup(M_sp, comm, M_sp_triplets);
+  M_par.setup(M, comm, M_sp_triplets);
 
   // Define a known solution x_exact = 1 and compute b = A*x_exact (parallel MatVec)
   Vector x_exact = Vector::Ones(n);
@@ -357,8 +417,8 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
-
+    //int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
+    int flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_sp_par, max_iter, tol, error);
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
 
@@ -385,7 +445,8 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    int flag = LinearAlgebra::BiCGSTAB(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
+    //int flag = LinearAlgebra::BiCGSTAB(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
+    int flag = LinearAlgebra::BiCGSTAB_Parallel(A_par, x, b, M_par, max_iter, tol);
 
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
@@ -414,7 +475,8 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    int flag = LinearAlgebra::GMRES(A_par, x, b, IdentityPreconditioner{}, m, max_iter, tol);
+    //int flag = LinearAlgebra::GMRES(A_par, x, b, IdentityPreconditioner{}, m, max_iter, tol);
+    int flag = LinearAlgebra::GMRES_Parallel(A_par, x, b, M_par, m, max_iter, tol);
 
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
