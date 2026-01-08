@@ -20,7 +20,7 @@
 #include "../PMatrixSparse.hpp"
 
 
-// Identity preconditioner: M^{-1} r = r (baseline, no preconditioning)
+// Identity preconditioner: M^{-1} r = r
 struct IdentityPreconditioner
 {
   template <class VectorType>
@@ -30,7 +30,7 @@ struct IdentityPreconditioner
   }
 };
 
-// Comparator for deterministic ordering of sparse entries (important for reproducibility)
+// Comparator for deterministic ordering of sparse entries
 struct TripletLess
 {
   bool operator()(const Eigen::Triplet<double> &a,
@@ -42,14 +42,7 @@ struct TripletLess
   }
 };
 
-// ============================================================================
-// Read Matrix Market (.mtx) on rank 0 and broadcast sparse entries to all ranks.
-// - Supports coordinate real matrices and detects "symmetric" from the header.
-// - Builds:
-//:
-//   1) Eigen::SparseMatrix<double, RowMajor> A      (used for Eigen + setup)
-//   2) orderedTriplets multiset                      (needed by PMatrixSparse::setup)
-// ============================================================================
+// Read Matrix Market on rank 0 and broadcast sparse entries to all ranks.
 template <typename Comparator>
 bool readMatrixMarket(const std::string &filename,
                       Eigen::SparseMatrix<double, Eigen::RowMajor> &A,
@@ -59,7 +52,7 @@ bool readMatrixMarket(const std::string &filename,
   int rank = 0;
   MPI_Comm_rank(comm, &rank);
 
-  int success_int = 1; // MPI-friendly boolean
+  int success_int = 1;
   bool symmetric = false;
 
   std::string line;
@@ -67,7 +60,7 @@ bool readMatrixMarket(const std::string &filename,
   int ncols = 0;
   int nnz   = 0;
 
-  // We read on rank 0, then broadcast as (rowIdx, colIdx, valIdx)
+  // Read on rank 0, then broadcast as (rowIdx, colIdx, valIdx)
   std::vector<Eigen::Triplet<double>> trips;
   std::vector<int> rowIdx;
   std::vector<int> colIdx;
@@ -206,7 +199,7 @@ bool readMatrixMarket(const std::string &filename,
       trips[idx] = Eigen::Triplet<double>(rowIdx[idx], colIdx[idx], valIdx[idx]);
   }
 
-  // Fill ordered triplets (PMatrixSparse expects deterministic ordering)
+  // Fill ordered triplets
   for (int idx = 0; idx < totalTriplets; ++idx)
     orderedTriplets.insert(Eigen::Triplet<double>(rowIdx[idx], colIdx[idx], valIdx[idx]));
 
@@ -218,7 +211,6 @@ bool readMatrixMarket(const std::string &filename,
   return true;
 }
 
-// If the user passes a path containing '/', use it as-is; otherwise default to ../data/<name>
 static std::string resolve_path(const std::string &arg)
 {
   if (arg.find('/') != std::string::npos) return arg;
@@ -237,8 +229,6 @@ int main(int argc, char **argv)
   static constexpr int manager = 0;
 
   // Runtime options:
-  //   argv[1] = matrix file (default: nos3.mtx)
-  //   argv[2] = GMRES restart m (default: 50)
   std::string mtx_name = "nos3.mtx";
   int gmres_restart = 50;
 
@@ -271,7 +261,7 @@ int main(int argc, char **argv)
   SparseMatrix A_sp;
   Set orderedTriplets;
 
-  // Read matrix on rank 0 and broadcast to everyone (needed because MatVec uses MPI collectives)
+  // Read matrix on rank 0 and broadcast
   int ok_int = 1;
   MPI_Barrier(comm);
   double t_read0 = MPI_Wtime();
@@ -290,7 +280,7 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  // Safety check: CG requires SPD, but we still allow running it for comparison
+  // Safety check
   if (rank == manager)
   {
     if (A_sp.rows() != A_sp.cols())
@@ -337,7 +327,7 @@ int main(int argc, char **argv)
 
   MPI_Barrier(comm);
   double tb0 = MPI_Wtime();
-  Vector b = A_par * x_exact;   // MPI collective: must be called by ALL ranks
+  Vector b = A_par * x_exact;
   MPI_Barrier(comm);
   double tb1 = MPI_Wtime();
 
@@ -348,7 +338,6 @@ int main(int argc, char **argv)
   const int    max_iter_init = 5000;
   const double tol_init      = 1.0e-8;
 
-  // Compute quality metrics using MPI-safe MatVec (ALL ranks call this)
   auto compute_quality = [&](const Vector &x, double &rel_res, double &rel_err)
   {
     Vector Ax = A_par * x;     // MPI collective inside
@@ -357,7 +346,7 @@ int main(int argc, char **argv)
     rel_err   = (x - x_exact).norm() / x_exact.norm();
   };
 
-  // CG: correct choice only if the matrix is SPD (may not converge otherwise)
+  // CG
   {
     Vector x = Vector::Zero(n);
     int max_iter = max_iter_init;
@@ -372,7 +361,7 @@ int main(int argc, char **argv)
     double t1 = MPI_Wtime();
 
     double rel_res = 0.0, rel_err = 0.0;
-    compute_quality(x, rel_res, rel_err); // ALL ranks to avoid deadlock
+    compute_quality(x, rel_res, rel_err);
 
     if (rank == manager)
     {
@@ -385,7 +374,7 @@ int main(int argc, char **argv)
     }
   }
 
-  // BiCGStab: general solver for non-symmetric / indefinite problems
+  // BiCGStab
   {
     Vector x = Vector::Zero(n);
     int max_iter = max_iter_init;
@@ -400,7 +389,7 @@ int main(int argc, char **argv)
     double t1 = MPI_Wtime();
 
     double rel_res = 0.0, rel_err = 0.0;
-    compute_quality(x, rel_res, rel_err); // ALL ranks to avoid deadlock
+    compute_quality(x, rel_res, rel_err);
 
     if (rank == manager)
     {
@@ -413,7 +402,7 @@ int main(int argc, char **argv)
     }
   }
 
-  // GMRES(m): residual-minimising method with restart m to control memory/cost
+  // GMRES(m)
   {
     Vector x = Vector::Zero(n);
     int max_iter = max_iter_init;
@@ -429,7 +418,7 @@ int main(int argc, char **argv)
     double t1 = MPI_Wtime();
 
     double rel_res = 0.0, rel_err = 0.0;
-    compute_quality(x, rel_res, rel_err); // ALL ranks to avoid deadlock
+    compute_quality(x, rel_res, rel_err);
 
     if (rank == manager)
     {
