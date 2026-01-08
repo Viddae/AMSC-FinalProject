@@ -20,8 +20,6 @@
 #include <vector>
 #include <Eigen/Dense>
 #include <algorithm>
-#include <cmath>
-
 
 namespace apsc
 {
@@ -67,7 +65,30 @@ class ParallelSPAI
             //Column-major copy of A
             Eigen::SparseMatrix<Scalar, Eigen::ColMajor> Acol = A_;
 
-            /*
+            //Precompute column lists and norms to avoid repeated coeff lookups, likely every rank checks for all the columns
+            std::vector<std::vector<int>> col_rows(ncols_);     // Rows with nonzero entries for each column
+            std::vector<std::vector<Scalar>> col_vals(ncols_);  // Nonzero values for those rows
+            std::vector<Scalar> col_norm2(ncols_, 0.0);         // Squared 2-norm of each column
+
+            for(int j = 0; j < ncols_; ++j)
+            {
+                for(Eigen::SparseMatrix<Scalar, Eigen::ColMajor>::InnerIterator it(Acol, j); it; ++it)
+                {
+                    col_rows[j].emplace_back(it.row());
+                    col_vals[j].emplace_back(it.value());
+                    col_norm2[j] += it.value() * it.value();
+                }
+            }
+
+            //Reusable buffers for the reduced least-squares solve, sized to max possible size
+            Eigen::MatrixXd Cbuf(nrows_, max_nnz_);         
+            Eigen::VectorXd ebuf(nrows_);            
+            
+            Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr; // reused solver object
+
+            //row to position in I_k (filled per-iteration), faster than std::find
+            std::vector<int> rowToPos(nrows_, -1);
+
             //Setting the initial sparsity pattern as Diagonal
             std::vector<Eigen::Triplet<Scalar>> triplets;
 
@@ -83,13 +104,11 @@ class ParallelSPAI
             M_.setFromTriplets(triplets.begin(), triplets.end());
             M_.makeCompressed();
 
-            */
-
             Vector local_residual(nrows_);  // r_k = A * m_k - e_k
             Vector m_k(nrows_);             // k-th column of the preconditioner
-            //Vector e_k(nrows_);             // Canonical basis vector e_k
+            Vector e_k(nrows_);             // Canonical basis vector e_k
 
-            // Triplets used to assemble the sparse matrix M
+            //Triplets used to assemble the sparse matrix M
             std::vector<Eigen::Triplet<Scalar>> M_triplets;
 
             //*****************************************************************
@@ -125,29 +144,20 @@ class ParallelSPAI
                 }
 
                 //Canonical basis vector
-                //e_k.setZero();
-                //e_k(k) = 1.0;
+                e_k.setZero();
+                e_k(k) = 1.0;
 
-                //Initial approximation of m_k (Diagonal)
-                m_k.setZero();
-                Scalar A_kk = Acol.coeff(k,k);
-                if(A_kk != 0)
-                    m_k(k) = 1.0 / A_kk;
-
-                local_residual.setZero();
+                //Initial approximation of m_k
+                m_k = M_.coeff(k,k) * e_k;
+                
+                //Initial residual r_k
+                local_residual = A_ * m_k - e_k;
+                
                 Scalar res_norm2 = 0.0;
 
+                //Compute || r_k ||_2^2 only on the rows in I_k
                 for(int i : I_k)
-                {
-                    Scalar val = m_k(k) * Acol.coeff(i,k);
-                    if(i == k)
-                        val -= 1.0;
-                    //Initial residual r_k
-                    local_residual(i) = val;
-
-                    //Compute || r_k ||_2^2 only on the rows in I_k
                     res_norm2 += local_residual(i) * local_residual(i);
-                }
 
                 //*****************************************************************
                 // SPAI Algorithm (Sparse Aproximate Inverse)
@@ -188,32 +198,33 @@ class ParallelSPAI
                         if(in_J_k[j])
                             continue;
 
-                        Scalar num = 0.0;           // numerator for mu_j calculation
-                        Scalar den = 0.0;           // denominator for mu_j calculation
+                        //Use references to precomputed data for better readability
+                        const auto &cRow = col_rows[j];     // reference rows with nonzeros in column j
+                        const auto &cVals = col_vals[j];    // corresponding nonzero values
+                        Scalar den = col_norm2[j];          // squared 2-norm of column j
 
-                        //Compute r_k^T * A(:,j) and || A(:,j) ||_2^2 restricted to rows in I_k
-                        for (Eigen::SparseMatrix<Scalar, Eigen::ColMajor>::InnerIterator it2(Acol, j); it2; ++it2)
+                        if (den <= 0.0)
+                            continue;
+
+                        //Compute r_k^T * A(:,j) restricted to rows in I_k
+                        Scalar num = 0.0;
+                        for (std::size_t t = 0; t < cRow.size(); ++t)
                         {
-                            int row = it2.row();
+                            int row = cRow[t];
 
                             //These rows have 0 in A(:,j)
                             if (!in_I_k[row])
                                 continue;
 
-                            //Calculate contributions of rows
-                            num += local_residual(row) * it2.value();   // r_k^T * A(:,j)
-                            den += it2.value() * it2.value();           // || A(:,j) ||_2^2
+                            num += local_residual(row) * cVals[t];  // r_k^T * A(:,j)
                         }
 
-                        if (den > 0.0)
+                        //best_rho_j = res_norm2 - (num*num)/den
+                        Scalar best_rho_j = res_norm2 - (num * num) / den;
+                        if (best_rho_j < rho_j)
                         {
-                            //best_rho_j = res_norm2 - (num*num)/den
-                            Scalar best_rho_j = res_norm2 - (num * num) / den;
-                            if (best_rho_j < rho_j)
-                            {
-                                rho_j = best_rho_j;
-                                new_col = j;
-                            }
+                            rho_j = best_rho_j;
+                            new_col = j;
                         }
                     }
 
@@ -245,60 +256,83 @@ class ParallelSPAI
                     //
                     //*****************************************************************
                     
-                    Eigen::MatrixXd C(I_k.size(), J_k.size());
+                    //Build C = A(I_k, J_k) using cached column data and the row->position map
+                    std::size_t nRowsI = I_k.size();
+                    std::size_t nColsJ = J_k.size();
 
-                    for(std::size_t c = 0; c < J_k.size(); ++c)
+                    //Only use the top-left corner of Cbuf corresponding to the current submatrix size
+                    Eigen::MatrixXd C = Cbuf.topLeftCorner(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
+                    C.setZero();
+
+                    //Fill rowToPos map for quick lookup
+                    for (std::size_t idx = 0; idx < nRowsI; ++idx)
+                        rowToPos[I_k[idx]] = static_cast<int>(idx); // map row index to position in I_k
+
+                    for (std::size_t c = 0; c < nColsJ; ++c)
                     {
                         int col = J_k[c];
-                        for( std::size_t r = 0; r < I_k.size(); ++r)
+                        const auto &cRow = col_rows[col];
+                        const auto &cVals = col_vals[col];
+
+                        for (std::size_t r = 0; r < cRow.size(); ++r)
                         {
-                            int row = I_k[r];
-                            C(r,c) = Acol.coeff(row,col);
+                            int row = cRow[r];
+                            int pos = rowToPos[row];
+                            if (pos != -1)
+                                C(pos, static_cast<int>(c)) = cVals[r];
                         }
                     }
 
-                    Vector e_I_k(I_k.size());
-                    for( std::size_t r = 0; r < I_k.size(); ++r)
-                    {
-                        int row = I_k[r];
-                        e_I_k(r) = (row == k ? 1.0 : 0.0); //e_k(row);
-                    }
+                    //Build e_I_k in ebuf
+                    ebuf.setZero();
+                    for (std::size_t r = 0; r < nRowsI; ++r)
+                        ebuf(static_cast<int>(r)) = e_k(I_k[r]);
 
-                    //Solve the problem using QR factorization || C*x - e_I_k ||_2 where x is the vector of nonzeros of m_k
-                    Vector x = C.colPivHouseholderQr().solve(e_I_k);
+                    //Solve with QR solver, using only the top part of ebuf
+                    qr.compute(C);
+                    Eigen::VectorXd x = qr.solve(ebuf.head(static_cast<int>(nRowsI)));
 
                     //Update m_k
                     m_k.setZero();
-                    for( std::size_t c = 0; c < J_k.size(); ++c)
-                        m_k(J_k[c]) = x(c);
+                    for (std::size_t c = 0; c < nColsJ; ++c)
+                        m_k(J_k[c]) = x(static_cast<int>(c));
 
-                    //Update the residual, r_k = A * m_k - e_k;
-                    for (int i : I_k)
+                    //Update the residual r_k = A * m_k - e_k restricted to I_k using cached columns
+                    ebuf.head(static_cast<int>(nRowsI)).setZero();  // reuse ebuf to accumulate A(I_k, :) * m_k
+                    for (std::size_t c = 0; c < nColsJ; ++c)
                     {
-                        Scalar sum = 0.0;
-                        for (int j : J_k)
-                            sum += Acol.coeff(i, j) * m_k(j);
-
-                        local_residual(i) = sum - (i==k ? 1.0 : 0.0);
+                        int col = J_k[c];
+                        const auto &cRow = col_rows[col];
+                        const auto &cVals = col_vals[col];
+                        Scalar m_j = m_k(col);
+                        for (std::size_t r = 0; r < cRow.size(); ++r)
+                        {
+                            int row = cRow[r];
+                            int pos = rowToPos[row];
+                            if (pos != -1)
+                                ebuf(pos) += cVals[r] * m_j;    // now ebuf contains the left side of the residual
+                        }
                     }
 
-                    //Recompute || r_k ||_2^2 only on the rows in I_k
+                    //Write back local_residual for rows in I_k
                     res_norm2 = 0.0;
-                    for(int i : I_k)
-                        res_norm2 += local_residual(i) * local_residual(i);
+                    for (std::size_t r = 0; r < nRowsI; ++r)
+                    {
+                        int row = I_k[r];
+                        local_residual(row) = ebuf(static_cast<int>(r)) - (row == k ? 1.0 : 0.0);
+                        res_norm2 += local_residual(row) * local_residual(row);
+                    }
+
+                    //Reset rowToPos
+                    for (std::size_t idx = 0; idx < nRowsI; ++idx)
+                        rowToPos[I_k[idx]] = -1;
                 }
 
                 //Store the nnz entries of column k in triplet format
-                /*for( int i = 0; i < nrows_; ++i)
+                for( int i = 0; i < nrows_; ++i)
                 {
                     if(m_k(i) != 0.0)
                         M_triplets.emplace_back(i, k, m_k(i));
-                }*/
-                for (int j : J_k)
-                {
-                    const Scalar val = m_k(j);
-                    if (val != 0.0)
-                        M_triplets.emplace_back(j, k, val);
                 }
             }
 
