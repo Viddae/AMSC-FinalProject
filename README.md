@@ -72,7 +72,7 @@ Files:
 - `src/main_iterative_pmatrix.cpp`
 - `src/main_iterative_pmatrix_sparse.cpp`
 
-The 'src/Makefile' is shared by all hands-on and compiles every executable.
+The `src/Makefile` is shared by all hands-on and compiles every executable.
 
 ## Testing environment
 All tests were executed on a local machine equipped with **4 CPU**
