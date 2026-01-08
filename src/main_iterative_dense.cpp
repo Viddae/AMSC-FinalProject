@@ -117,9 +117,11 @@ int main()
     Vector x = x0;
     int    max_iter = max_iter_in;
     double tol      = tol_in;
+    std::vector<double> error;
+    error.reserve(max_iter + 1);
 
     double ts = omp_get_wtime();
-    cg.flag = LinearAlgebra::CG(A, x, b, M, max_iter, tol);
+    cg.flag = LinearAlgebra::CG(A, x, b, x_exact, M, max_iter, tol, error);
     double te = omp_get_wtime();
 
     cg.iters     = max_iter; 

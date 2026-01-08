@@ -351,11 +351,13 @@ int main(int argc, char **argv)
     Vector x = Vector::Zero(n);
     int max_iter = max_iter_init;
     double tol = tol_init;
+    std::vector<double> error;
+    error.reserve(max_iter + 1);
 
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    int flag = LinearAlgebra::CG(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
+    int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
 
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
