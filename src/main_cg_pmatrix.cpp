@@ -177,9 +177,12 @@ main(int argc, char **argv)
 
   // Initial guess x = 0 (identical on all processes)
   Vector x = Vector::Zero(static_cast<int>(n));
+  std::vector<double> error;
 
   int    max_iter = 1000;
   double tol      = 1.0e-8;
+
+  error.reserve(max_iter + 1);
 
   MPI_Barrier(comm);
   double t2 = MPI_Wtime();
@@ -189,7 +192,7 @@ main(int argc, char **argv)
   //    using the parallel matrix A (PMatrix).
   //    All processes must call CG, since it uses MPI internally.
   // ==========================================================================
-  int flag = LinearAlgebra::CG(A, x, b, IdentityPreconditioner{}, max_iter, tol);
+  int flag = LinearAlgebra::CG(A, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
 
   MPI_Barrier(comm);
   double t3 = MPI_Wtime();

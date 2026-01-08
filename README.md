@@ -4,12 +4,14 @@ Matrix vector and conjugate gradient
 ## Files
 
 - **cg.hpp** – Template implementation of the Conjugate Gradient (CG) method.
+- **cg_parallel.hpp** – Parallel template implementation of the Conjugate Gradient (CG) method.
 - **bicgstab.hpp** – Template implementation of the BiCGSTAB method.
 - **gmres.hpp** – Template implementation of the GMRES(m) method.
 - **gmres_util.hpp** – Utility functions used by GMRES(m).
 - **Matrix.hpp** – Dense matrix class (`apsc::LinearAlgebra::Matrix`) from the professor’s examples, with OpenMP-ready matrix–vector product.
 - **PMatrix.hpp** – Class template that represents a full parallel matrix and is able to perform matrix-vector multiplication in parallel in an MPI environment. This header include other header files: `Matrix.hpp`, `mpi_utils.hpp` and `partitioner.hpp`.
 - **PMatrixSparse.hpp** – Parallel sparse matrix wrapper based on `Eigen::SparseMatrix<double, RowMajor>`; it provides a PMatrix-like interface and parallel matrix–vector product using MPI.
+- **ParallelPreconditioner.hpp** – Computes a sparse approximate inverse of a `Eigen::SparseMatrix<double, RowMajor>` A using the SPAI Algorithm, and saves it in all the MPI ranks.
 - **src/main_cg_dense.cpp** – Solves a random SPD system `Ax = b` with CG using the dense `Matrix` and an identity preconditioner, and prints residual, relative error and elapsed time. Before launching the executable, set the environment variable `OMP_NUM_THREADS` to the desired number of threads for the computation.
 - **src/main_matrix.cpp** – Simple test for `Matrix.hpp` (`fillRandom()` and matrix–vector product).
 - **src/main_cg_pmatrix.cpp** – Solves a random SPD system `Ax = b` with CG using the class `PMatrix` and an identity preconditioner, and prints residual, relative error and elapsed time. To calculate the vector `b` we used again the class `PMatrix` able to perform the mat-vect multiplication in parallel with MPI.
@@ -74,6 +76,27 @@ Files:
 
 The `src/Makefile` is shared by all hands-on and compiles every executable.
 
+## Parallel sparse CG with PMatrixSparse and Parallel Preconditioner (MPI + Eigen)
+
+Computes a sparse aproximate inverse preconditioner and tests parallel CG solver on a real SPD matrix from Matrix Market.
+Can download other matrices from Matrix Market using, from the project root, the commands:
+
+  ```bash
+  cd data
+  wget <direct-download-link>
+  gunzip <matrix-name.mtx.gz>
+  ```
+
+  Files:
+  - `PMatrixSparse.hpp`
+  - `ParallelPreconditioner.hpp`
+  - `cg_parallel.hpp`
+  - `data/nos3.mtx`
+  - `src/main_cg_pmatrix_sparse.cpp`
+
+
+The `src/Makefile` is shared by all hands-on and compiles every executable.
+
 ## Testing environment
 All tests were executed on a local machine equipped with **4 CPU**
 
@@ -113,7 +136,7 @@ export OMP_NUM_THREADS=1
 mpirun -np 4 ./main_cg_pmatrix
  ```
 
-### Conjugate Gradient MPI + Eigen sparse test (4 Processes + nos3.mtx)
+### Preconditioned Conjugate Gradient MPI + Eigen sparse test (4 Processes + nos3.mtx)
 ```bash
 mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
  ```
