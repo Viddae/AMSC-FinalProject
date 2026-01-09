@@ -134,7 +134,7 @@ Files:
   - `src/main_iterative_pmatrix_sparse_merged.cpp`
 
 ## Testing environment
-All tests can be executed on a local machine or a HPC cluster, with different number of CPUs and threads/processes. Below are examples of running with **4 CPUs**.
+All tests can be executed on a local machine or a HPC cluster, with different number of CPUs and threads/processes.
 
 ## Build
 
@@ -255,6 +255,94 @@ mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 200
  ```
 CG fails to converge because the SPD assumption are violated, and the final result remains large. In contrast, BiCGSTAB converges rapidly achieving the smallest error among the methods. Restarted GMRES also converges, but requires more iterations.
+
+
+### Point 2
+
+The repository can be copied into the cluster with, on local PC:
+```bash
+scp -r AMSC-FinalProject username@....:/work/username/
+ ```
+
+and for update it the following command is used on local PC:
+```bash
+rsync -av --delete AMSC-FinalProject/\username@....:work/username/AMSC-FinalProject/
+ ```
+
+### Test 2.1 and Test 2.2 Preconditioned and unpreconditioned Conjugate Gradient MPI + Eigen sparse test 
+
+- **Local machine (4 Processes + nos3.mtx)**
+```bash
+mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+
+- **HPC cluster (8 Processes + nos3.mtx)**
+In `username@login`
+```bash
+. /etc/profile.d/pbs.sh
+qsub -I -q cpu -l select=1:ncpus=8:mpiprocs=8
+ ```
+In `username@cpuXX`
+```bash
+cd /work/$(whoami)/AMSC-FinalProject/src
+make
+mpirun -np 8 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+
+Both configurations, CG and PCG, reach similar final residuals and relative errors. The use of preconditioning leads to a clear reduction in the number of iterations required for convergence. This improvement translates into a lower computational cost.
+
+### Test 2.3 Changing the maximum sparsity pattern 
+
+`max_nnz` in `main_cg_pmatrix_sparse.cpp` is set equal to 10, 20, 30, 40, 60, 80
+
+- **Local machine (4 Processes + nos3.mtx)**
+For each different `max_nnz` 
+
+```bash
+mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+
+- **HPC cluster (8 Processes + nos3.mtx)**
+For each different `max_nnz`
+
+In `username@login`
+```bash
+. /etc/profile.d/pbs.sh
+qsub -I -q cpu -l select=1:ncpus=8:mpiprocs=8
+ ```
+In `username@cpuXX`
+```bash
+cd /work/$(whoami)/AMSC-FinalProject/src
+make
+mpirun -np 8 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+
+A very sparse preconditioner is computationally cheap but does not lead to a significant improvement in convergence, whereas an excessively dense preconditioner becomes too expensive to compute. The optimal preconditioner lies between these two extremes.
+
+### Test 2.4 Strong scalability test and SpeedUp
+
+- **HPC cluster (nos3.mtx)**
+In `username@login`
+```bash
+. /etc/profile.d/pbs.sh
+qsub -I -q cpu -l select=1:ncpus=28:mpiprocs=28
+ ```
+In `username@cpuXX`
+```bash
+cd /work/$(whoami)/AMSC-FinalProject/src
+make
+mpirun -np 1 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 2 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 8 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 12 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 16 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 20 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 24 ./main_cg_pmatrix_sparse nos3.mtx
+mpirun -np 28 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+
+The construction of SPAI exhibits good strong scalability up to a moderate number of MPI processes, while the SpeedUp tends to saturate for larger process counts due to communication and synchronization overheads for a fixed problem size. 
 
 ### Merged Tests: SPAI Preconditioned and unpreconditioned Krylov solvers MPI + Eigen SPD sparse test
 Repeat Test 1.3, Test 1.4 and Test 1.5 with main_iterative_pmatrix_sparse_merged
