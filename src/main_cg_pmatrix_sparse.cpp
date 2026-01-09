@@ -9,10 +9,10 @@
 #include <Eigen/Sparse>
 #include <Eigen/Dense>
 
-#include "../cg_parallel.hpp"
-#include "../cg.hpp"
+#include "cg_parallel.hpp"
+#include "cg.hpp"
 //#include "../Matrix.hpp"
-#include "../PMatrixSparse.hpp"
+#include "PMatrixSparse.hpp"
 #include "ParallelPreconditioner.hpp"
 
 
@@ -371,24 +371,67 @@ int main(int argc, char **argv)
   //if (rank == 0)
   //  std::cout << "Time of multiplication = " << (t3 - t2) << " seconds\n";  
 
-  // Initial guess x0 = 0
-  Vector x = Vector::Zero(static_cast<int>(n));
+  auto compute_quality = [&](const Vector &x, double &rel_res, double &rel_err)
+  {
+    Vector Ax = A_par * x;     // MPI collective inside
+    Vector r  = b - Ax;
+    rel_res   = r.norm() / b.norm();
+    rel_err   = (x - x_exact).norm() / x_exact.norm();
+  };
+
+  Vector x = Vector::Zero(n);
+  int max_iter = 500;
+  double tol = 1.0e-8;
   std::vector<double> error;
-
-  int    max_iter = 500;
-  double tol      = 1.0e-8;
-
   error.reserve(max_iter + 1);
 
   MPI_Barrier(comm);
-  double t4 = MPI_Wtime();
+  double t0 = MPI_Wtime();
 
-  // CG templated in cg.hpp: Matrix = PMatrixSparse, Vector = Eigen::VectorXd
-  int flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_par, max_iter, tol, error);
-  //int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
+  int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
 
   MPI_Barrier(comm);
-  double t5 = MPI_Wtime();
+  double t1 = MPI_Wtime();
+
+  double rel_res = 0.0, rel_err = 0.0;
+  compute_quality(x, rel_res, rel_err);
+
+  if (rank == manager)
+  {
+    std::cout << "\nCG with Identity preconditioner ended with flag = " << flag << "\n";
+    std::cout << "Number of iterations = " << max_iter << "\n";
+    std::cout << "Final relative residual (solver) = " << tol << "\n";
+    std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
+    std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
+    std::cout << "Relative error vs x_exact = " << rel_err << "\n";
+  }
+
+  int iter_difference = max_iter;
+  x = Vector::Zero(n);
+  max_iter = 500;
+  tol = 1.0e-8;
+  error.clear();
+
+  MPI_Barrier(comm);
+  t0 = MPI_Wtime();
+
+  flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_par, max_iter, tol, error);
+
+  MPI_Barrier(comm);
+  t1 = MPI_Wtime();
+
+  double rel_res2 = 0.0, rel_err2 = 0.0;
+  compute_quality(x, rel_res2, rel_err2);
+
+  if (rank == manager)
+  {
+    std::cout << "\nCG with Parallel preconditioner ended with flag = " << flag << "\n";
+    std::cout << "Number of iterations = " << max_iter << "\n";
+    std::cout << "Final relative residual (solver) = " << tol << "\n";
+    std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
+    std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
+    std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
+  }
 
   if(rank == manager)
   {
@@ -396,35 +439,16 @@ int main(int argc, char **argv)
     file << "iteration, error\n";
 
     for(std::size_t i = 0; i < error.size(); ++i)
-      file << i << ", " << error[i] << "\n";
+    file << i << ", " << error[i] << "\n";
 
     file.close();
   }
 
-  /*
-  if(rank == manager)
-  {
-    std::ofstream file("cg_error.csv");
-    file << "iteration, error\n";
+  iter_difference = iter_difference - max_iter;
 
-    for(std::size_t i = 0; i < error.size(); ++i)
-      file << i << ", " << error[i] << "\n";
-
-    file.close();
-  }
-  */
- 
   if (rank == manager)
   {
-    std::cout << "MPI size = " << size << "\n";
-    std::cout << "CG (PMatrixSparse + Eigen::SparseMatrix " << std::string(argv[1]) << ") ended with flag = "
-              << flag << "\n";
-    std::cout << "Number of iterations = " << max_iter << "\n";
-    std::cout << "Final relative residual = " << tol << "\n";
-    std::cout << "Time of CG = " << (t5 - t4) << " seconds\n";
-
-    double rel_error = (x - x_exact).norm() / x_exact.norm();
-    std::cout << "Relative error of the solution = " << rel_error << "\n";
+    std::cout << "\nIteration difference between CG with Identity and Parallel preconditioner: " << iter_difference << "\n";
   }
 
   MPI_Finalize();
