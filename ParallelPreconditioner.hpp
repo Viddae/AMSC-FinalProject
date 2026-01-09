@@ -81,8 +81,8 @@ class ParallelSPAI
             }
 
             //Reusable buffers for the reduced least-squares solve, sized to max possible size
-            Eigen::MatrixXd Cbuf(nrows_, max_nnz_);         
-            Eigen::VectorXd ebuf(nrows_);            
+            //Eigen::MatrixXd Cbuf(nrows_, max_nnz_);         
+            //Eigen::VectorXd ebuf(nrows_);            
             
             Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr; // reused solver object
 
@@ -266,8 +266,9 @@ class ParallelSPAI
                     std::size_t nRowsI = I_k.size();
                     std::size_t nColsJ = J_k.size();
 
-                    //Only use the top-left corner of Cbuf corresponding to the current submatrix size
-                    auto C = Cbuf.topLeftCorner(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
+                    // Allocate small working buffers sized to the current subproblem.
+                    // This avoids allocating a potentially huge nrows_ x max_nnz_ buffer
+                    Eigen::MatrixXd C(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
                     C.setZero();
 
                     //Fill rowToPos map for quick lookup
@@ -289,22 +290,23 @@ class ParallelSPAI
                         }
                     }
 
-                    //Build e_I_k in ebuf
+                    //Build e_I_k in a right-hand-side vector sized to nRowsI
+                    Eigen::VectorXd ebuf(static_cast<int>(nRowsI));
                     ebuf.setZero();
                     for (std::size_t r = 0; r < nRowsI; ++r)
                         ebuf(static_cast<int>(r)) = (I_k[r] == k ? 1.0 : 0.0);
 
-                    //Solve with QR solver, using only the top part of ebuf
+                    //Solve with QR solver
                     qr.compute(C);
-                    Eigen::VectorXd x = qr.solve(ebuf.head(static_cast<int>(nRowsI)));
-
+                    Eigen::VectorXd x = qr.solve(ebuf);
                     //Update m_k
                     m_k.setZero();
                     for (std::size_t c = 0; c < nColsJ; ++c)
                         m_k(J_k[c]) = x(static_cast<int>(c));
 
                     //Update the residual r_k = A * m_k - e_k restricted to I_k using cached columns
-                    ebuf.head(static_cast<int>(nRowsI)).setZero();  // reuse ebuf to accumulate A(I_k, :) * m_k
+                    //reuse ebuf as accumulator for A(I_k, :) * m_k
+                    ebuf.setZero();
                     for (std::size_t c = 0; c < nColsJ; ++c)
                     {
                         int col = J_k[c];
