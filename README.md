@@ -181,36 +181,68 @@ mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
  ```
 Both configurations reach similar final residuals and relative errors. The use of preconditioning leads to a clear reduction in the number of iterations required for convergence. This improvement translates into a lower computational cost.
 
-### Krylov solvers OpenMP dense test (4 Threads)
+### Point 1
+
+### Test 1.1 Krylov solvers OpenMP dense test (4 Threads)
 ```bash
 export OMP_NUM_THREADS=4
 ./main_iterative_dense
+
+export OMP_NUM_THREADS=1; ./main_iterative_dense
+export OMP_NUM_THREADS=2; ./main_iterative_dense
+export OMP_NUM_THREADS=4; ./main_iterative_dense
  ```
 All methods converge to the prescribed tolerance, with relative errors in the range 1e-06/1e-05.
 
-### Krylov solvers MPI + OpenMP dense test (4 Processes + 1 Thread)
+### Test 1.2 Krylov solvers MPI + OpenMP dense test (4 Processes + 1 Thread)
 ```bash
 export OMP_NUM_THREADS=1
 mpirun -np 4 ./main_iterative_pmatrix
+
+mpirun --hostfile "$PBS_NODEFILE" -np 1 ./main_iterative_pmatrix 2000 50
+mpirun --hostfile "$PBS_NODEFILE" -np 2 ./main_iterative_pmatrix 2000 50
+mpirun --hostfile "$PBS_NODEFILE" -np 3 ./main_iterative_pmatrix 2000 50
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix 2000 50
  ```
 All methods converge to the prescribed tolerance. CG is more accurate, this is expected on SPD problems, since CG exploits symmetry and has stronger optimality properties, whereas BiCGSTAB and GMRES are general-purpose methods.
 
-### Krylov solvers MPI + Eigen sparse SPD test (4 Processes + nos3.mtx)
+### Test 1.3 Krylov solvers MPI + Eigen sparse SPD test (1-4 Processes + nos3.mtx)
 ```bash
 mpirun -np 4 ./main_iterative_pmatrix_sparse nos3.mtx
+
+mpirun --hostfile "$PBS_NODEFILE" -np 1 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
+mpirun --hostfile "$PBS_NODEFILE" -np 2 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
+mpirun --hostfile "$PBS_NODEFILE" -np 3 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
  ```
 Since the matrix nos3.mtx is SPD, CG is the method that best matches the problem structure and it achieves the smallest solution error. BiCGSTAB and GMRES converge as well, but with larger solution errors.
 
-### Krylov solvers MPI + Eigen sparse non SPD test (4 Processes + cavity01.mtx) 
+### Test 1.4
+```bash
+export OMP_NUM_THREADS=1
+
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 10
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 20
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 100
+ ```
+With np=4 on nos3.mtx, GMRES(m) converges only for larger restarts (m=50,100), while m=10,20 fail to reach the tolerance within max_iter=5000.
+
+### Test 1.5 Krylov solvers MPI + Eigen sparse non SPD test (4 Processes + cavity01.mtx) 
 ```bash
 mpirun -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx
+
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 10
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 20
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 50
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 100
+mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 200
  ```
 CG fails to converge because the SPD assumption are violated, and the final result remains large. In contrast, BiCGSTAB converges rapidly achieving the smallest error among the methods. Restarted GMRES also converges, but requires more iterations.
 
-### SPAI Preconditioned and unpreconditioned Krylov solvers MPI + Eigen SPD sparse test (4 Processes + nos3.mtx)
-```bash
-mpirun -np 4 ./main_iterative_pmatrix_sparse_merged nos3.mtx
- ```
+### Merged Tests: SPAI Preconditioned and unpreconditioned Krylov solvers MPI + Eigen SPD sparse test
+Repeat Test 1.3, Test 1.4 and Test 1.5 with main_iterative_pmatrix_sparse_merged
+
 This merged driver provides a single, consistent setup to evaluate how preconditioning affects convergence and time-to-solution across the whole solver suite under identical MPI settings.
 
 ## Cleaning commands
