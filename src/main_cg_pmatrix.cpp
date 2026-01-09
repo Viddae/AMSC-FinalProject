@@ -3,9 +3,9 @@
 #include <Eigen/Dense>
 #include <mpi.h>
 
-#include "../cg.hpp"
-#include "../Matrix.hpp"
-#include "../PMatrix.hpp"
+#include "cg.hpp"
+#include "Matrix.hpp"
+#include "PMatrix.hpp"
 
 // ============================================================================
 // Operator to use the Matrix class with Eigen::VectorXd (dense version)

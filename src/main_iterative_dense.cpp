@@ -4,10 +4,10 @@
 #include <omp.h>
 #include <vector>
 
-#include "../Matrix.hpp"
-#include "../cg.hpp"
-#include "../bicgstab.hpp"
-#include "../gmres.hpp"
+#include "Matrix.hpp"
+#include "cg.hpp"
+#include "bicgstab.hpp"
+#include "gmres.hpp"
 
 // Bridge operator: Matrix (std::vector) <-> Eigen::VectorXd
 namespace apsc::LinearAlgebra

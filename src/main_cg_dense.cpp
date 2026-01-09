@@ -3,8 +3,8 @@
 #include <Eigen/Dense>
 #include <omp.h>
 
-#include "../cg.hpp"
-#include "../Matrix.hpp"
+#include "cg.hpp"
+#include "Matrix.hpp"
 
 // Operator to use the Matrix with Eigen::VectorXd
 namespace apsc::LinearAlgebra

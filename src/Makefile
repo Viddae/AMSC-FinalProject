@@ -5,9 +5,12 @@ MPICXX      ?= mpic++
 MPICXXFLAGS ?= -std=c++17 -fopenmp
 
 # -I.  per gli header nella cartella corrente (src)
-# -I.. per cg.hpp, Matrix.hpp, PMatrix*.hpp nella cartella superiore
+# -I../include per cg.hpp, Matrix.hpp, PMatrix*.hpp nella cartella superiore 'include/'
 # -I/usr/include/eigen3 per Eigen
-CPPFLAGS ?= -O3 -Wall -pedantic -I. -I.. -I/usr/include/eigen3
+# If your headers live in the repository root under `include/`, the compiler
+# should look in ../include (since this Makefile is inside `src/`). If you
+# moved `include/` somewhere else, update the -I path accordingly.
+CPPFLAGS ?= -O3 -Wall -pedantic -I. -I../include -I/usr/include/eigen3
 
 LDLIBS   ?=
 RM       ?= rm -f

@@ -13,15 +13,15 @@
 #include <Eigen/Sparse>
 #include <Eigen/Dense>
 
-#include "../cg.hpp"
-#include "../bicgstab.hpp"
-#include "../bicgstab_parallel.hpp"
-#include "../gmres_parallel.hpp"
-#include "../gmres.hpp"
-#include "../cg_parallel.hpp"
+#include "cg.hpp"
+#include "bicgstab.hpp"
+#include "bicgstab_parallel.hpp"
+#include "gmres_parallel.hpp"
+#include "gmres.hpp"
+#include "cg_parallel.hpp"
 
-#include "../PMatrixSparse.hpp"
-#include "../ParallelPreconditioner.hpp"
+#include "PMatrixSparse.hpp"
+#include "ParallelPreconditioner.hpp"
 
 
 // Identity preconditioner: M^{-1} r = r

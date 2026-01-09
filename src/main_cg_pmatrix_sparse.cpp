@@ -9,10 +9,10 @@
 #include <Eigen/Sparse>
 #include <Eigen/Dense>
 
-#include "../cg_parallel.hpp"
-#include "../cg.hpp"
+#include "cg_parallel.hpp"
+#include "cg.hpp"
 //#include "../Matrix.hpp"
-#include "../PMatrixSparse.hpp"
+#include "PMatrixSparse.hpp"
 #include "ParallelPreconditioner.hpp"
 
 

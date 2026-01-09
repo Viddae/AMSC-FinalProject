@@ -5,12 +5,12 @@
 #include <Eigen/Dense>
 #include <mpi.h>
 
-#include "../cg.hpp"
-#include "../bicgstab.hpp"
-#include "../gmres.hpp"
+#include "cg.hpp"
+#include "bicgstab.hpp"
+#include "gmres.hpp"
 
-#include "../Matrix.hpp"
-#include "../PMatrix.hpp"
+#include "Matrix.hpp"
+#include "PMatrix.hpp"
 
 // Operator to use the Matrix class with Eigen::VectorXd (dense version)
 namespace apsc::LinearAlgebra
