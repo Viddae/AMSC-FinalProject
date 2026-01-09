@@ -342,7 +342,7 @@ int main(int argc, char **argv)
   if(rank == manager)
   {
     for(int i = 0; i < M.outerSize(); ++i)
-      for(SparseMatrix::InnerIterator it(M_sp, i); it; ++it)
+      for(SparseMatrix::InnerIterator it(M, i); it; ++it)
         M_triplets.emplace(it.row(), it.col(), it.value());
   }
 
@@ -380,7 +380,7 @@ int main(int argc, char **argv)
   apsc::PMatrixSparse M_par;
 
   M_sp_par.setup(M_sp, comm, M_sp_triplets);
-  M_par.setup(M, comm, M_sp_triplets);
+  M_par.setup(M, comm, M_triplets);
 
   // Define a known solution x_exact = 1 and compute b = A*x_exact (parallel MatVec)
   Vector x_exact = Vector::Ones(n);
