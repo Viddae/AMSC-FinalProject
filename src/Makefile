@@ -14,7 +14,7 @@ RM       ?= rm -f
 
 EXEC = main_cg_dense main_matrix main_cg_pmatrix main_cg_pmatrix_sparse \
        main_iterative_dense main_iterative_pmatrix main_iterative_pmatrix_sparse \
-       main_iterative_dense_merged main_iterative_pmatrix_merged main_iterative_pmatrix_sparse_merged
+       main_iterative_pmatrix_sparse_merged
 
 all: $(EXEC)
 
@@ -41,12 +41,6 @@ main_iterative_pmatrix.o: main_iterative_pmatrix.cpp
 main_iterative_pmatrix_sparse.o: main_iterative_pmatrix_sparse.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
-main_iterative_dense_merged.o: main_iterative_dense_merged.cpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
-
-main_iterative_pmatrix_merged.o: main_iterative_pmatrix_merged.cpp
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
-
 main_iterative_pmatrix_sparse_merged.o: main_iterative_pmatrix_sparse_merged.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
@@ -71,12 +65,6 @@ main_iterative_pmatrix: main_iterative_pmatrix.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
 main_iterative_pmatrix_sparse: main_iterative_pmatrix_sparse.o
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
-
-main_iterative_dense_merged: main_iterative_dense_merged.o
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ $(LDLIBS) -o $@
-
-main_iterative_pmatrix_merged: main_iterative_pmatrix_merged.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
 main_iterative_pmatrix_sparse_merged: main_iterative_pmatrix_sparse_merged.o
