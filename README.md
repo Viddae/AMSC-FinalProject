@@ -1,26 +1,34 @@
 # MatVet-CG
-Matrix vector and conjugate gradient
+Parallel Matrix-Vector Multiplication, Linear System and Iterative Solvers
 
 ## Files
+### include/
+  - **cg.hpp** – Template implementation of the Conjugate Gradient (CG) method.
+  - **cg_parallel.hpp** – Parallel template implementation of the Conjugate Gradient (CG) method.
+  - **bicgstab.hpp** – Template implementation of the BiCGSTAB method.
+  - **bicgstab_parallel.hpp** - Parallel template implementation of the BiCGSTAB method.
+  - **gmres.hpp** – Template implementation of the GMRES(m) method.
+  - **gmres_parallel.hpp** - Parallel template implementation of the GMRES(m) method.
+  - **gmres_util.hpp** – Utility functions used by GMRES(m).
+  - **Matrix.hpp** – Dense matrix class (`apsc::LinearAlgebra::Matrix`) from the professor’s examples, with OpenMP-ready matrix–vector product.
+  - **PMatrix.hpp** – Class template that represents a full parallel matrix and is able to perform matrix-vector multiplication in parallel in an MPI environment. This header include other header files: `Matrix.hpp`, `mpi_utils.hpp` and `partitioner.hpp`.
+  - **PMatrixSparse.hpp** – Parallel sparse matrix wrapper based on `Eigen::SparseMatrix<double, RowMajor>`; it provides a PMatrix-like interface and parallel matrix–vector product using MPI.
+  - **ParallelPreconditioner.hpp** – Computes a sparse approximate inverse of a `Eigen::SparseMatrix<double, RowMajor>` A using the SPAI Algorithm, and saves it in all the MPI ranks. The tolerance and the max_nnz are set equal to 1e-08 and 40 respectively.  
 
-- **cg.hpp** – Template implementation of the Conjugate Gradient (CG) method.
-- **cg_parallel.hpp** – Parallel template implementation of the Conjugate Gradient (CG) method.
-- **bicgstab.hpp** – Template implementation of the BiCGSTAB method.
-- **gmres.hpp** – Template implementation of the GMRES(m) method.
-- **gmres_util.hpp** – Utility functions used by GMRES(m).
-- **Matrix.hpp** – Dense matrix class (`apsc::LinearAlgebra::Matrix`) from the professor’s examples, with OpenMP-ready matrix–vector product.
-- **PMatrix.hpp** – Class template that represents a full parallel matrix and is able to perform matrix-vector multiplication in parallel in an MPI environment. This header include other header files: `Matrix.hpp`, `mpi_utils.hpp` and `partitioner.hpp`.
-- **PMatrixSparse.hpp** – Parallel sparse matrix wrapper based on `Eigen::SparseMatrix<double, RowMajor>`; it provides a PMatrix-like interface and parallel matrix–vector product using MPI.
-- **ParallelPreconditioner.hpp** – Computes a sparse approximate inverse of a `Eigen::SparseMatrix<double, RowMajor>` A using the SPAI Algorithm, and saves it in all the MPI ranks.
-- **src/main_cg_dense.cpp** – Solves a random SPD system `Ax = b` with CG using the dense `Matrix` and an identity preconditioner, and prints residual, relative error and elapsed time. Before launching the executable, set the environment variable `OMP_NUM_THREADS` to the desired number of threads for the computation.
-- **src/main_matrix.cpp** – Simple test for `Matrix.hpp` (`fillRandom()` and matrix–vector product).
-- **src/main_cg_pmatrix.cpp** – Solves a random SPD system `Ax = b` with CG using the class `PMatrix` and an identity preconditioner, and prints residual, relative error and elapsed time. To calculate the vector `b` we used again the class `PMatrix` able to perform the mat-vect multiplication in parallel with MPI.
-- **src/main_cg_pmatrix_sparse.cpp** – Solves an SPD system `Ax = b` with CG using `PMatrixSparse` (based on `Eigen::SparseMatrix`) as the parallel matrix; the matrix is read from the Matrix Market file `data/nos3.mtx` and the test uses `x* = 1` and `b = A x*`.
-- **src/main_iterative_dense.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) on the same dense SPD system (same matrix, rhs and initial guess) and reports: flag, iterations, final residual, runtime and relative error.
-- **src/main_iterative_pmatrix.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) using the distributed dense matrix `PMatrix` (MPI). Optional runtime parameters: system size `n` and GMRES restart `m`.
-- **src/main_iterative_pmatrix_sparse.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) using the distributed sparse matrix `PMatrixSparse` (MPI + Eigen). The matrix is read from a Matrix Market file (default `nos3.mtx`); optional runtime parameter: GMRES restart `m`.
-- **data/nos3.mtx** – Sparse SPD matrix in Matrix Market format used as test matrix for the sparse parallel example.
-- **src/Makefile** – Builds the examples using `g++`, `mpic++`, C++17, OpenMP (`-fopenmp`) and Eigen.
+### src/
+  - **main_cg_dense.cpp** – Solves a random SPD system `Ax = b` with CG using the dense `Matrix` and an identity preconditioner, and prints residual, relative error and elapsed time. Before launching the executable, set the environment variable `OMP_NUM_THREADS` to the desired number of threads for the computation.
+  - **main_matrix.cpp** – Simple test for `Matrix.hpp` (`fillRandom()` and matrix–vector product).
+  - **main_cg_pmatrix.cpp** – Solves a random SPD system `Ax = b` with CG using the class `PMatrix` and an identity preconditioner, and prints residual, relative error and elapsed time. To calculate the vector `b` we used again the class `PMatrix` able to perform the mat-vect multiplication in parallel with MPI.
+  - **main_cg_pmatrix_sparse.cpp** – Solves an SPD system `Ax = b` with Preconditioned and unpreconditioned CG using `PMatrixSparse` (based on `Eigen::SparseMatrix`) as the parallel matrix; the matrix is read from the Matrix Market file `data/nos3.mtx` and the test uses `x* = 1` and `b = A x*`.
+  - **main_iterative_dense.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) on the same dense SPD system (same matrix, rhs and initial guess) and reports: flag, iterations, final residual, runtime and relative error.
+  - **main_iterative_pmatrix.cpp** – Compares CG, BiCGSTAB and restarted GMRES(m) using the distributed dense matrix `PMatrix` (MPI). Optional runtime parameters: system size `n` and GMRES restart `m`.
+  - **main_iterative_pmatrix_sparse_merged.cpp** – Compares, Preconditioned and not Preconditioned, CG, BiCGSTAB and restarted GMRES(m) using the distributed sparse matrix `PMatrixSparse` (MPI + Eigen). The matrix is read from a Matrix Market file (default `nos3.mtx`); optional runtime parameter: GMRES restart `m`.
+  - **Makefile** – Compiles every executable using `g++`, `mpic++`, C++17, OpenMP (`-fopenmp`) and Eigen.
+
+  ### data/
+  - **nos3.mtx** – Sparse SPD matrix in Matrix Market format used as test matrix for the sparse parallel solution of a linear system with Krylov solvers.
+  - **cavity01.mtx** - Sparse non-SPD matrix in Matrix Market format used as test for the sparse parallel solution of a linear system with Krylov solvers.
+
 
 ## Hands-on overview
 
@@ -31,8 +39,8 @@ The project is organised according to the three objectives (hands-on) of the ass
   Uses the full dense matrix class and OpenMP for the matrix–vector product.
 
   Files:
-  - `cg.hpp`
-  - `Matrix.hpp`
+  - `include/cg.hpp`
+  - `include/Matrix.hpp`
   - `src/main_cg_dense.cpp`
   - `src/main_matrix.cpp`
 
@@ -41,7 +49,7 @@ The project is organised according to the three objectives (hands-on) of the ass
   Extends the dense CG implementation to a distributed-memory setting with MPI using `PMatrix`.
 
   Files:
-  - `PMatrix.hpp`
+  - `include/PMatrix.hpp`
   - `src/main_cg_pmatrix.cpp`
 
 - **Hands-on 3 – Parallel sparse CG with PMatrixSparse (MPI + Eigen)**
@@ -57,28 +65,39 @@ The project is organised according to the three objectives (hands-on) of the ass
 
 
   Files:
-  - `PMatrixSparse.hpp`
+  - `include/PMatrixSparse.hpp`
   - `data/nos3.mtx`
   - `src/main_cg_pmatrix_sparse.cpp`
 
-The `src/Makefile` is shared by all hands-on and compiles every executable.
 
 ## Extending beyond CG: BiCGSTAB and GMRES
 
 Adds Krylov solvers that work also for general (non necessarily SPD) matrices, and compares CG vs BiCGSTAB vs restarted GMRES(m) in the same experimental setup.
-Files:
-- `bicgstab.hpp`
-- `gmres.hpp`
-- `gmres_util.hpp`
-- `src/main_iterative_dense.cpp`
-- `src/main_iterative_pmatrix.cpp`
-- `src/main_iterative_pmatrix_sparse.cpp`
+Headers:
+- `include/bicgstab.hpp`
+- `include/gmres.hpp`
+- `include/gmres_util.hpp`
 
-The `src/Makefile` is shared by all hands-on and compiles every executable.
+The assessment is structured into:
+
+### Objective 1 
+Dense case with the custom `Matrix` class and OpenMP mat-vect.
+ File:
+  - `src/main_iterative_dense.cpp`
+
+### Objective 2 
+Dense MPI case with `PMatrix` class.
+File:
+  - `src/main_iterative_pmatrix.cpp`
+
+## Objective 3
+Sparse MPI case with PMatrixSparse and Matrix Market input.
+File:
+  - `src/main_iterative_pmatrix_sparse.cpp`
 
 ## Parallel sparse CG with PMatrixSparse and Parallel Preconditioner (MPI + Eigen)
 
-Computes a sparse aproximate inverse preconditioner and tests parallel CG solver on a real SPD matrix from Matrix Market.
+Computes a sparse aproximate inverse parallel preconditioner and solve, using CG and a symmetric matrix from Matrix Market, the preconditioned system in MPI environment. 
 Can download other matrices from Matrix Market using, from the project root, the commands:
 
   ```bash
@@ -86,19 +105,30 @@ Can download other matrices from Matrix Market using, from the project root, the
   wget <direct-download-link>
   gunzip <matrix-name.mtx.gz>
   ```
+The project is structured into:
 
-  Files:
-  - `PMatrixSparse.hpp`
-  - `ParallelPreconditioner.hpp`
-  - `cg_parallel.hpp`
+### Computing the SPAI preconditioner
+The Sparse Approximate Inverse algorithm has been implemented in the `ParallelSPAI` class. 
+  File:
+   - `include/ParallelPreconditioner.hpp`
+  
+### Numerical tests
+`main_cg_pmatrix_sparse.cpp` is modified to test the Preconditioned CG and compare the results with the unpreconditioned one.
+Files:
+  - `include/cg_parallel.hpp`
   - `data/nos3.mtx`
   - `src/main_cg_pmatrix_sparse.cpp`
 
+## Parallel SPAI Preconditioner on Krylov solvers
 
-The `src/Makefile` is shared by all hands-on and compiles every executable.
+Solves a linear system with CG, BiCGSTAB and GMRES(m). Compares the results with and without the SPAI preconditioner. 
+Files:
+  - `include/bicgstab_parallel.hpp`
+  - `include/gmres_parallel.hpp`
+  - `src/main_iterative_pmatrix_sparse_merged.cpp`
 
 ## Testing environment
-All tests were executed on a local machine equipped with **4 CPU**
+All tests can be executed on a local machine or a HPC cluster, with different number of CPUs and threads/processes. Below are examples of running with **4 CPUs**.
 
 ## Build
 
@@ -109,7 +139,7 @@ cd src
 make
  ```
 
-This creates seven executables:
+This creates eight executables:
 
 - `main_cg_dense`
 - `main_matrix`
@@ -118,6 +148,9 @@ This creates seven executables:
 - `main_iterative_dense`
 - `main_iterative_pmatrix`
 - `main_iterative_pmatrix_sparse`
+- `main_iterative_pmatrix_sparse_merged`
+
+## Tests
 
 ### Conjugate Gradient OpenMP dense test (4 Threads)
 ```bash
@@ -136,7 +169,50 @@ export OMP_NUM_THREADS=1
 mpirun -np 4 ./main_cg_pmatrix
  ```
 
-### Preconditioned Conjugate Gradient MPI + Eigen sparse test (4 Processes + nos3.mtx)
+### Preconditioned and unpreconditioned Conjugate Gradient MPI + Eigen sparse test (4 Processes + nos3.mtx)
 ```bash
 mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
+ ```
+Both configurations reach similar final residuals and relative errors. The use of preconditioning leads to a clear reduction in the number of iterations required for convergence. This improvement translates into a lower computational cost.
+
+### Krylov solvers OpenMP dense test 
+```bash
+export OMP_NUM_THREADS=4
+./main_iterative_dense
+ ```
+All methods converge to the prescribed tolerance, with relative errors in the range 1e-06/1e-05.
+
+### Krylov solvers MPI + OpenMP dense test (4 Processes + 1 Thread)
+```bash
+export OMP_NUM_THREADS=1
+mpirun -np 4 ./main_iterative_pmatrix
+ ```
+All methods converge to the prescribed tolerance. CG is more accurate, this is expected on SPD problems, since CG exploits symmetry and has stronger optimality properties, whereas BiCGSTAB and GMRES are general-purpose methods.
+
+### Krylov solvers MPI + Eigen sparse SPD test (4 Processes + nos3.mtx)
+```bash
+mpirun -np 4 ./main_iterative_pmatrix_sparse nos3.mtx
+ ```
+Since the matrix nos3.mtx is SPD, CG is the method that best matches the problem structure and it achieves the smallest solution error. BiCGSTAB and GMRES converge as well, but with larger solution errors.
+
+### Krylov solvers MPI + Eigen sparse non SPD test (4 Processes + cavity01.mtx) 
+```bash
+mpirun -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx
+ ```
+CG fails to converge because the SPD assumption are violated, and the final result remains large. In contrast, BiCGSTAB converges rapidly achieving the smallest error among the methods. Restarted GMRES also converges, but requires more iterations.
+
+### SPAI Preconditioned and unpreconditioned Krylov solvers MPI + Eigen SPD sparse test (4 Processes + nos3.mtx)
+```bash
+mpirun -np 4 ./main_iterative_pmatrix_sparse_merged nos3.mtx
+ ```
+This merged driver provides a single, consistent setup to evaluate how preconditioning affects convergence and time-to-solution across the whole solver suite under identical MPI settings.
+
+## Cleaning commands
+
+To delete all binary files run, from the project root:
+
+```bash
+cd src
+make clean
+make distclean
  ```
