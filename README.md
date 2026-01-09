@@ -183,6 +183,23 @@ Both configurations reach similar final residuals and relative errors. The use o
 
 ### Point 1
 
+#### Running on the HPC cluster (PBS + Spack)
+
+The tests were executed on the HPC cluster through an interactive PBS job. 
+
+```bash
+source /etc/profile.d/pbs.sh
+qsub -I -q cpu -l select=1:ncpus=4:mpiprocs=4 -l walltime=00:30:00
+
+source /software/spack/share/spack/setup-env.sh
+spack load gcc@15.2.0
+spack load openmpi@5.0.8
+
+cd ~/AMSC-FinalProject/src
+make clean
+make -j 4
+ ```
+
 ### Test 1.1 Krylov solvers OpenMP dense test (4 Threads)
 ```bash
 export OMP_NUM_THREADS=4
@@ -194,10 +211,9 @@ export OMP_NUM_THREADS=4; ./main_iterative_dense
  ```
 All methods converge to the prescribed tolerance, with relative errors in the range 1e-06/1e-05.
 
-### Test 1.2 Krylov solvers MPI + OpenMP dense test (4 Processes + 1 Thread)
+### Test 1.2 Krylov solvers MPI + OpenMP dense test (1-4 Processes + 1 Thread)
 ```bash
 export OMP_NUM_THREADS=1
-mpirun -np 4 ./main_iterative_pmatrix
 
 mpirun --hostfile "$PBS_NODEFILE" -np 1 ./main_iterative_pmatrix 2000 50
 mpirun --hostfile "$PBS_NODEFILE" -np 2 ./main_iterative_pmatrix 2000 50
@@ -208,7 +224,7 @@ All methods converge to the prescribed tolerance. CG is more accurate, this is e
 
 ### Test 1.3 Krylov solvers MPI + Eigen sparse SPD test (1-4 Processes + nos3.mtx)
 ```bash
-mpirun -np 4 ./main_iterative_pmatrix_sparse nos3.mtx
+export OMP_NUM_THREADS=1
 
 mpirun --hostfile "$PBS_NODEFILE" -np 1 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
 mpirun --hostfile "$PBS_NODEFILE" -np 2 ./main_iterative_pmatrix_sparse ../data/nos3.mtx 50
@@ -230,8 +246,6 @@ With np=4 on nos3.mtx, GMRES(m) converges only for larger restarts (m=50,100), w
 
 ### Test 1.5 Krylov solvers MPI + Eigen sparse non SPD test (4 Processes + cavity01.mtx) 
 ```bash
-mpirun -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx
-
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 10
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 20
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 50
