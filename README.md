@@ -70,7 +70,7 @@ The project is organised according to the three objectives (hands-on) of the ass
   - `src/main_cg_pmatrix_sparse.cpp`
 
 
-## Extending beyond CG: BiCGSTAB and GMRES
+## Point 1: Extending beyond CG: BiCGSTAB and GMRES
 
 Adds Krylov solvers that work also for general (non necessarily SPD) matrices, and compares CG vs BiCGSTAB vs restarted GMRES(m) in the same experimental setup.
 Headers:
@@ -98,7 +98,7 @@ Sparse MPI case with PMatrixSparse and Matrix Market input.
 File:
   - `src/main_iterative_pmatrix_sparse.cpp`
 
-## Parallel sparse CG with PMatrixSparse and Parallel Preconditioner (MPI + Eigen)
+## Point 2: Parallel sparse CG with PMatrixSparse and Parallel Preconditioner (MPI + Eigen)
 
 Computes a sparse aproximate inverse parallel preconditioner and solve, using CG and a symmetric matrix from Matrix Market, the preconditioned system in MPI environment. 
 Can download other matrices from Matrix Market using, from the project root, the commands:
