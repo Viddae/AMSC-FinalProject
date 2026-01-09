@@ -29,13 +29,13 @@ main_matrix.o: main_matrix.cpp
 main_cg_pmatrix.o: main_cg_pmatrix.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
+main_cg_pmatrix_sparse.o: main_cg_pmatrix_sparse.cpp
+	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
+
 main_iterative_dense.o: main_iterative_dense.cpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 main_iterative_pmatrix.o: main_iterative_pmatrix.cpp
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
-
-main_iterative_pmatrix_sparse.o: main_iterative_pmatrix_sparse.cpp
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) -c $< -o $@
 
 main_iterative_pmatrix_sparse_merged.o: main_iterative_pmatrix_sparse_merged.cpp
@@ -52,13 +52,13 @@ main_matrix: main_matrix.o
 main_cg_pmatrix: main_cg_pmatrix.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
+main_cg_pmatrix_sparse: main_cg_pmatrix_sparse.o
+	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
+
 main_iterative_dense: main_iterative_dense.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ $(LDLIBS) -o $@
 
 main_iterative_pmatrix: main_iterative_pmatrix.o
-	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
-
-main_iterative_pmatrix_sparse: main_iterative_pmatrix_sparse.o
 	$(MPICXX) $(CPPFLAGS) $(MPICXXFLAGS) $^ $(LDLIBS) -o $@
 
 main_iterative_pmatrix_sparse_merged: main_iterative_pmatrix_sparse_merged.o
