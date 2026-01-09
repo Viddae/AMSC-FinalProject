@@ -260,11 +260,13 @@ CG fails to converge because the SPD assumption are violated, and the final resu
 ### Point 2
 
 The repository can be copied into the cluster with, on local PC:
+
 ```bash
 scp -r AMSC-FinalProject username@....:/work/username/
  ```
 
 and for update it the following command is used on local PC:
+
 ```bash
 rsync -av --delete AMSC-FinalProject/\username@....:work/username/AMSC-FinalProject/
  ```
@@ -272,17 +274,22 @@ rsync -av --delete AMSC-FinalProject/\username@....:work/username/AMSC-FinalProj
 ### Test 2.1 and Test 2.2 Preconditioned and unpreconditioned Conjugate Gradient MPI + Eigen sparse test 
 
 - **Local machine (4 Processes + nos3.mtx)**
+
 ```bash
 mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
  ```
 
 - **HPC cluster (8 Processes + nos3.mtx)**
+
 In `username@login`
+
 ```bash
 . /etc/profile.d/pbs.sh
 qsub -I -q cpu -l select=1:ncpus=8:mpiprocs=8
  ```
+
 In `username@cpuXX`
+
 ```bash
 cd /work/$(whoami)/AMSC-FinalProject/src
 make
@@ -296,6 +303,7 @@ Both configurations, CG and PCG, reach similar final residuals and relative erro
 `max_nnz` in `main_cg_pmatrix_sparse.cpp` is set equal to 10, 20, 30, 40, 60, 80
 
 - **Local machine (4 Processes + nos3.mtx)**
+
 For each different `max_nnz` 
 
 ```bash
@@ -303,14 +311,18 @@ mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
  ```
 
 - **HPC cluster (8 Processes + nos3.mtx)**
+
 For each different `max_nnz`
 
 In `username@login`
+
 ```bash
 . /etc/profile.d/pbs.sh
 qsub -I -q cpu -l select=1:ncpus=8:mpiprocs=8
  ```
+
 In `username@cpuXX`
+
 ```bash
 cd /work/$(whoami)/AMSC-FinalProject/src
 make
@@ -322,12 +334,16 @@ A very sparse preconditioner is computationally cheap but does not lead to a sig
 ### Test 2.4 Strong scalability test and SpeedUp
 
 - **HPC cluster (nos3.mtx)**
+
 In `username@login`
+
 ```bash
 . /etc/profile.d/pbs.sh
 qsub -I -q cpu -l select=1:ncpus=28:mpiprocs=28
  ```
+
 In `username@cpuXX`
+
 ```bash
 cd /work/$(whoami)/AMSC-FinalProject/src
 make
