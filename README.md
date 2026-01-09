@@ -82,16 +82,19 @@ The assessment is structured into:
 
 ### Objective 1 
 Dense case with the custom `Matrix` class and OpenMP mat-vect.
- File:
+
+File:
   - `src/main_iterative_dense.cpp`
 
 ### Objective 2 
 Dense MPI case with `PMatrix` class.
+
 File:
   - `src/main_iterative_pmatrix.cpp`
 
-## Objective 3
+### Objective 3
 Sparse MPI case with PMatrixSparse and Matrix Market input.
+
 File:
   - `src/main_iterative_pmatrix_sparse.cpp`
 
@@ -109,11 +112,13 @@ The project is structured into:
 
 ### Computing the SPAI preconditioner
 The Sparse Approximate Inverse algorithm has been implemented in the `ParallelSPAI` class. 
-  File:
+
+File:
    - `include/ParallelPreconditioner.hpp`
   
 ### Numerical tests
 `main_cg_pmatrix_sparse.cpp` is modified to test the Preconditioned CG and compare the results with the unpreconditioned one.
+
 Files:
   - `include/cg_parallel.hpp`
   - `data/nos3.mtx`
@@ -122,6 +127,7 @@ Files:
 ## Parallel SPAI Preconditioner on Krylov solvers
 
 Solves a linear system with CG, BiCGSTAB and GMRES(m). Compares the results with and without the SPAI preconditioner. 
+
 Files:
   - `include/bicgstab_parallel.hpp`
   - `include/gmres_parallel.hpp`
@@ -175,7 +181,7 @@ mpirun -np 4 ./main_cg_pmatrix_sparse nos3.mtx
  ```
 Both configurations reach similar final residuals and relative errors. The use of preconditioning leads to a clear reduction in the number of iterations required for convergence. This improvement translates into a lower computational cost.
 
-### Krylov solvers OpenMP dense test 
+### Krylov solvers OpenMP dense test (4 Threads)
 ```bash
 export OMP_NUM_THREADS=4
 ./main_iterative_dense
