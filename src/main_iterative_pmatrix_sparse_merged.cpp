@@ -434,6 +434,7 @@ int main(int argc, char **argv)
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
 
+    int iter_difference = max_iter;
     x = Vector::Zero(n);
     max_iter = max_iter_init;
     tol = tol_init;
@@ -458,6 +459,13 @@ int main(int argc, char **argv)
       std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
+    }
+
+    iter_difference = iter_difference - max_iter;
+
+    if (rank == manager)
+    {
+      std::cout << "\nIteration difference between CG with Identity and Parallel preconditioner: " << iter_difference << "\n";
     }
   }
 
@@ -488,6 +496,7 @@ int main(int argc, char **argv)
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
 
+    int iter_difference = max_iter;
     x = Vector::Zero(n);
     max_iter = max_iter_init;
     tol = tol_init;
@@ -511,6 +520,13 @@ int main(int argc, char **argv)
       std::cout << "Time of BiCGStab = " << (t1 - t0) << " seconds\n";
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
+    }
+
+    iter_difference = iter_difference - max_iter;
+
+    if (rank == manager)
+    {
+      std::cout << "\nIteration difference between BiCGStab with Identity and Parallel preconditioner: " << iter_difference << "\n";
     }
   }
 
@@ -543,6 +559,7 @@ int main(int argc, char **argv)
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
     }
 
+    int iter_difference = max_iter;
     x = Vector::Zero(n);
     max_iter = max_iter_init;
     tol = tol_init;
@@ -569,6 +586,14 @@ int main(int argc, char **argv)
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
     }
+
+    iter_difference = iter_difference - max_iter;
+
+    if (rank == manager)
+    {
+      std::cout << "\nIteration difference between GMRES with Identity and Parallel preconditioner: " << iter_difference << "\n";
+    }
+
   }
 
   MPI_Finalize();
