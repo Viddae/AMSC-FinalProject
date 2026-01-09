@@ -416,8 +416,8 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    //int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
-    int flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_sp_par, max_iter, tol, error);
+    int flag = LinearAlgebra::CG(A_par, x, b, x_exact, IdentityPreconditioner{}, max_iter, tol, error);
+
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
 
@@ -426,12 +426,38 @@ int main(int argc, char **argv)
 
     if (rank == manager)
     {
-      std::cout << "\nCG ended with flag = " << flag << "\n";
+      std::cout << "\nCG with Identity preconditioner ended with flag = " << flag << "\n";
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
+    }
+
+    x = Vector::Zero(n);
+    max_iter = max_iter_init;
+    tol = tol_init;
+    error.clear();
+
+    MPI_Barrier(comm);
+    t0 = MPI_Wtime();
+
+    flag = LinearAlgebra::CG_Parallel(A_par, x, b, x_exact, M_sp_par, max_iter, tol, error);
+
+    MPI_Barrier(comm);
+    t1 = MPI_Wtime();
+
+    double rel_res2 = 0.0, rel_err2 = 0.0;
+    compute_quality(x, rel_res2, rel_err2);
+
+    if (rank == manager)
+    {
+      std::cout << "\nCG with Parallel preconditioner ended with flag = " << flag << "\n";
+      std::cout << "Number of iterations = " << max_iter << "\n";
+      std::cout << "Final relative residual (solver) = " << tol << "\n";
+      std::cout << "Time of CG = " << (t1 - t0) << " seconds\n";
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
     }
   }
 
@@ -444,8 +470,7 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    //int flag = LinearAlgebra::BiCGSTAB(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
-    int flag = LinearAlgebra::BiCGSTAB_Parallel(A_par, x, b, M_par, max_iter, tol);
+    int flag = LinearAlgebra::BiCGSTAB(A_par, x, b, IdentityPreconditioner{}, max_iter, tol);
 
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
@@ -455,12 +480,37 @@ int main(int argc, char **argv)
 
     if (rank == manager)
     {
-      std::cout << "\nBiCGStab ended with flag = " << flag << "\n";
+      std::cout << "\nBiCGStab with Identity preconditioner ended with flag = " << flag << "\n";
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of BiCGStab = " << (t1 - t0) << " seconds\n";
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
+    }
+
+    x = Vector::Zero(n);
+    max_iter = max_iter_init;
+    tol = tol_init;
+
+    MPI_Barrier(comm);
+    t0 = MPI_Wtime();
+
+    flag = LinearAlgebra::BiCGSTAB_Parallel(A_par, x, b, M_par, max_iter, tol);
+
+    MPI_Barrier(comm);
+    t1 = MPI_Wtime();
+
+    double rel_res2 = 0.0, rel_err2 = 0.0;
+    compute_quality(x, rel_res2, rel_err2);
+
+    if (rank == manager)
+    {
+      std::cout << "\nBiCGStab with Parallel preconditioner ended with flag = " << flag << "\n";
+      std::cout << "Number of iterations = " << max_iter << "\n";
+      std::cout << "Final relative residual (solver) = " << tol << "\n";
+      std::cout << "Time of BiCGStab = " << (t1 - t0) << " seconds\n";
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
     }
   }
 
@@ -474,8 +524,7 @@ int main(int argc, char **argv)
     MPI_Barrier(comm);
     double t0 = MPI_Wtime();
 
-    //int flag = LinearAlgebra::GMRES(A_par, x, b, IdentityPreconditioner{}, m, max_iter, tol);
-    int flag = LinearAlgebra::GMRES_Parallel(A_par, x, b, M_par, m, max_iter, tol);
+    int flag = LinearAlgebra::GMRES(A_par, x, b, IdentityPreconditioner{}, m, max_iter, tol);
 
     MPI_Barrier(comm);
     double t1 = MPI_Wtime();
@@ -485,13 +534,40 @@ int main(int argc, char **argv)
 
     if (rank == manager)
     {
-      std::cout << "\nGMRES(m) ended with flag = " << flag << "\n";
+      std::cout << "\nGMRES(m) with Identity preconditioner ended with flag = " << flag << "\n";
       std::cout << "Restart m = " << gmres_restart << "\n";
       std::cout << "Number of iterations = " << max_iter << "\n";
       std::cout << "Final relative residual (solver) = " << tol << "\n";
       std::cout << "Time of GMRES = " << (t1 - t0) << " seconds\n";
       std::cout << "Check: ||b-Ax||/||b|| = " << rel_res << "\n";
       std::cout << "Relative error vs x_exact = " << rel_err << "\n";
+    }
+
+    x = Vector::Zero(n);
+    max_iter = max_iter_init;
+    tol = tol_init;
+    m = gmres_restart;
+
+    MPI_Barrier(comm);
+    t0 = MPI_Wtime();
+
+    flag = LinearAlgebra::GMRES_Parallel(A_par, x, b, M_par, m, max_iter, tol);
+
+    MPI_Barrier(comm);
+    t1 = MPI_Wtime();
+
+    double rel_res2 = 0.0, rel_err2 = 0.0;
+    compute_quality(x, rel_res2, rel_err2);
+
+    if (rank == manager)
+    {
+      std::cout << "\nGMRES(m) with Parallel preconditioner ended with flag = " << flag << "\n";
+      std::cout << "Restart m = " << gmres_restart << "\n";
+      std::cout << "Number of iterations = " << max_iter << "\n";
+      std::cout << "Final relative residual (solver) = " << tol << "\n";
+      std::cout << "Time of GMRES = " << (t1 - t0) << " seconds\n";
+      std::cout << "Check: ||b-Ax||/||b|| = " << rel_res2 << "\n";
+      std::cout << "Relative error vs x_exact = " << rel_err2 << "\n";
     }
   }
 
