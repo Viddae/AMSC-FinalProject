@@ -246,6 +246,8 @@ With np=4 on nos3.mtx, GMRES(m) converges only for larger restarts (m=50,100), w
 
 ### Test 1.5 Krylov solvers MPI + Eigen sparse non SPD test (4 Processes + cavity01.mtx) 
 ```bash
+export OMP_NUM_THREADS=1
+
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 10
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 20
 mpirun --hostfile "$PBS_NODEFILE" -np 4 ./main_iterative_pmatrix_sparse cavity01.mtx 50
