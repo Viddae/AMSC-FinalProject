@@ -245,11 +245,11 @@ Repeat Test 1.3, Test 1.4 and Test 1.5 with main_iterative_pmatrix_sparse_merged
 
 This merged driver provides a single, consistent setup to evaluate how preconditioning affects convergence and time-to-solution across the whole solver suite under identical MPI settings.
 
-Merged Test 1.3 : On `nos3.mtx` with `np=4` and `m=50`, SPAI reduces iterations for all solvers (CG 263→79, BiCGSTAB 214→64, GMRES 3003→179) and gives the largest time gain for GMRES while keeping the same tolerance.
+Merged Test 1.3 : On nos3.mtx with np=4 and m=50, SPAI reduces iterations for all solvers (CG 263→79, BiCGSTAB 214→64, GMRES 3003→179) and gives the largest time gain for GMRES while keeping the same tolerance.
 
-Merged Test 1.4 : With SPAI, GMRES(m) converges for all tested restarts (`m=10,20,50,100`), whereas without preconditioning `m=10,20` fail; larger `m` mainly improves efficiency (fewer iterations and lower time).
+Merged Test 1.4 : With SPAI, GMRES(m) converges for all tested restarts (m=10,20,50,100), whereas without preconditioning m=10,20 fail; larger m mainly improves efficiency (fewer iterations and lower time).
 
-Merged Test 1.5 : On the non-SPD matrix `cavity01.mtx` with `np=4`, CG fails both with and without SPAI, while BiCGSTAB and GMRES converge and SPAI reduces iterations (197→87 and 1263→192, respectively).
+Merged Test 1.5 : On the non-SPD matrix cavity01.mtx with np=4, CG fails both with and without SPAI, while BiCGSTAB and GMRES converge and SPAI reduces iterations (197→87 and 1263→192, respectively).
 
 
 ## Cleaning commands
