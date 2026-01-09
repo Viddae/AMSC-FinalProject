@@ -346,19 +346,18 @@ int main(int argc, char **argv)
         M_triplets.emplace(it.row(), it.col(), it.value());
   }
 
-
-   if(rank == manager)
+  if(rank == manager)
   {
     const int m = static_cast<int>(M_sp.rows());
     std::cout << "Created symmetric preconditioner of size " << m << " x " << m
-              << " with " << M_sp.nonZeros() << " non-zeros\n";
+              << " with " << M_sp.nonZeros() << " non-zeros\n\n";
   }
 
-    if(rank == manager)
+  if(rank == manager)
   {
     const int m = static_cast<int>(M.rows());
     std::cout << "Created preconditioner of size " << m << " x " << m
-              << " with " << M.nonZeros() << " non-zeros\n";
+              << " with " << M.nonZeros() << " non-zeros\n\n";
   }
 
   // Build the distributed sparse matrix wrapper

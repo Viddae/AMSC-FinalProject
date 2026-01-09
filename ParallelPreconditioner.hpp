@@ -78,36 +78,15 @@ class ParallelSPAI
                     col_vals[j].emplace_back(it.value());
                     col_norm2[j] += it.value() * it.value();
                 }
-            }
-
-            //Reusable buffers for the reduced least-squares solve, sized to max possible size
-            //Eigen::MatrixXd Cbuf(nrows_, max_nnz_);         
-            //Eigen::VectorXd ebuf(nrows_);            
+            }          
             
             Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr; // reused solver object
 
             //row to position in I_k (filled per-iteration), faster than std::find
             std::vector<int> rowToPos(nrows_, -1);
 
-            //Setting the initial sparsity pattern as Diagonal
-            //std::vector<Eigen::Triplet<Scalar>> triplets;
-
-            /* Initialize M with the inverse of the diagonal of A
-            for( int j = 0 ; j < ncols_; ++j)
-            {
-                Scalar A_jj = Acol.coeff(j,j);
-                if(A_jj != 0)
-                    triplets.emplace_back(j, j, 1.0 / A_jj);
-            }
-
-            M_.resize(nrows_, ncols_);
-            M_.setFromTriplets(triplets.begin(), triplets.end());
-            M_.makeCompressed();
-            */
-
             Vector local_residual(nrows_);  // r_k = A * m_k - e_k
             Vector m_k(nrows_);             // k-th column of the preconditioner
-            //Vector e_k(nrows_);             // Canonical basis vector e_k
 
             //Triplets used to assemble the sparse matrix M
             std::vector<Eigen::Triplet<Scalar>> M_triplets;
@@ -267,7 +246,6 @@ class ParallelSPAI
                     std::size_t nColsJ = J_k.size();
 
                     // Allocate small working buffers sized to the current subproblem.
-                    // This avoids allocating a potentially huge nrows_ x max_nnz_ buffer
                     Eigen::MatrixXd C(static_cast<int>(nRowsI), static_cast<int>(nColsJ));
                     C.setZero();
 
@@ -439,4 +417,4 @@ class ParallelSPAI
 };
 } // namespace apsc
 
-#endif
+#endif // APSC_PARALLEL_PRECONDITIONER_SPAI_HPP
