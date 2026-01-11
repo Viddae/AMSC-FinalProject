@@ -395,6 +395,7 @@ class ParallelSPAI
 
             //Assemble the global sparse preconditioner matrix M
             //(replicated on all processes)
+            // NOTE: M_ is fully replicated on every rank; this can be memory-heavy for large problems.
 
             M_.resize(nrows_, ncols_);
             M_.setFromTriplets(all_triplets.begin(), all_triplets.end());

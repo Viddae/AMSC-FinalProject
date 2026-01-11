@@ -42,6 +42,7 @@ CG(const Matrix &A, Vector &x, const Vector &b, const Vector &x_exact, const Pre
   if(normb == 0.0)
     normb = 1;
 
+  // NOTE: If x_exact is the zero vector, this divides by zero.
   double err0 = ((x - x_exact).norm()) / (x_exact.norm());
   error.emplace_back(err0);
 

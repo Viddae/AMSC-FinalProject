@@ -50,6 +50,7 @@ protected:
   template <typename Comparator>
   void setup(const SparseMatrix &A, MPI_Comm comm, const std::multiset<Eigen::Triplet<double>, Comparator> &orderedTriplets)
   {
+    // NOTE: localTriplets is not cleared here; reusing the object will append stale entries.
     comm_ = comm;
     MPI_Comm_rank(comm_, &rank_);
     MPI_Comm_size(comm_, &size_);

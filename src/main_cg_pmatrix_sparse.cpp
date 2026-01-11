@@ -54,6 +54,7 @@ bool readMatrixMarket(const std::string &filename,
 
   // only rank 0 will read the matrix and then it will broadcast the triplets to the others
   // to do so it needs to broadcast separately the sizes and the triplet data
+  // NOTE: This broadcasts the full matrix to all ranks, which does not scale in memory.
   if (rank == 0)
   {
     std::ifstream in(filename);

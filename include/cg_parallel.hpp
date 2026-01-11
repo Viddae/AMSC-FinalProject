@@ -42,6 +42,7 @@ CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Vector &x_exact, 
   if(normb == 0.0)
     normb = 1;
 
+  // NOTE: If x_exact is the zero vector, this divides by zero.
   double err0 = ((x - x_exact).norm()) / (x_exact.norm());
   error.emplace_back(err0);
 
@@ -67,6 +68,7 @@ CG_Parallel(const Matrix &A, Vector &x, const Vector &b, const Vector &x_exact, 
         }
 
       q = A * p;
+      // NOTE: p.dot(q) can be zero on breakdown; guard to avoid division by zero/NaN.
       alpha = rho / p.dot(q);
 
       x += alpha * p;

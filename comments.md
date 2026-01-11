@@ -1,0 +1,6 @@
+- You have reused many codes from the examples and modified some. This is good, no need to reinvent the weel, but put more emphasis on the SPAI code, which is the most orignal one
+- A bit too much in the mains, with code repetition. You could have enucleated some parts in functions to be reused.
+- Maybe you could have compared with more standard preconditioners already available in the Eigen lirary, like ILU and incomplete Chowleski. Even if not paralllel you could have
+discussed their performance in terms of iteration reductions compared to SPAI.
+
+
