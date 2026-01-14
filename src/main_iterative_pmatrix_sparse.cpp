@@ -61,6 +61,7 @@ bool readMatrixMarket(const std::string &filename,
   int nnz   = 0;
 
   // Read on rank 0, then broadcast as (rowIdx, colIdx, valIdx)
+  // NOTE: This broadcasts the full matrix to all ranks, which does not scale in memory.
   std::vector<Eigen::Triplet<double>> trips;
   std::vector<int> rowIdx;
   std::vector<int> colIdx;

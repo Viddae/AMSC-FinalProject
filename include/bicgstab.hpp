@@ -71,6 +71,7 @@ BiCGSTAB(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
 
       phat = M.solve(p);
       v = A * phat;
+      // NOTE: dot(rtilde, v) can be zero on breakdown; guard to avoid division by zero/NaN.
       alpha = rho_1 / dot(rtilde, v);
       s = r - alpha * v;
 
@@ -85,6 +86,7 @@ BiCGSTAB(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
 
       shat = M.solve(s);
       t = A * shat;
+      // NOTE: dot(t, t) can be zero; guard to avoid division by zero/NaN.
       omega = dot(t, s) / dot(t, t);
       x += alpha * phat + omega * shat;
       r = s - omega * t;

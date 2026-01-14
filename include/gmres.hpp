@@ -74,6 +74,7 @@ GMRES(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
 
   while(j <= max_iter)
     {
+      // NOTE: beta can be zero on restart/breakdown; guard to avoid division by zero/NaN.
       v[0] = r * (1.0 / beta); // ??? r / beta
       s = Vector::Zero(m + 1);
       s(0) = beta;
@@ -87,6 +88,7 @@ GMRES(const Matrix &A, Vector &x, const Vector &b, const Preconditioner &M,
               w -= H(k, i) * v[k];
             }
           H(i + 1, i) = norm(w);
+          // NOTE: H(i+1, i) can be zero on Arnoldi breakdown; guard to avoid division by zero/NaN.
           v[i + 1] = w * (1.0 / H(i + 1, i)); // ??? w / H(i+1, i)
 
           for(k = 0; k < i; k++)
